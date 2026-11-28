@@ -1,0 +1,116 @@
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+dotenv.config({ quiet: true });
+
+const optionalNonEmptyString = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().min(1).optional(),
+);
+
+const databaseUrlSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) => value.startsWith('postgresql://') || value.startsWith('postgres://'),
+      'Must be a postgresql:// connection string',
+    )
+    .optional(),
+);
+
+const clientOriginSchema = z
+  .string()
+  .trim()
+  .min(1, 'CLIENT_ORIGIN is required')
+  .refine((value) => {
+    try {
+      const parsed = new URL(value);
+      return (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        parsed.origin === value &&
+        !value.includes('*')
+      );
+    } catch {
+      return false;
+    }
+  }, 'CLIENT_ORIGIN must be an exact http(s) origin with no path, query, or wildcard');
+
+const allowedHostsSchema = z
+  .string()
+  .trim()
+  .min(1, 'ALLOWED_HOSTS is required')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((item) => item.trim().toLowerCase())
+      .filter((item) => item.length > 0),
+  )
+  .refine((hosts) => hosts.length > 0, 'ALLOWED_HOSTS must contain at least one host')
+  .refine(
+    (hosts) =>
+      hosts.every(
+        (host) =>
+          !host.includes('*') &&
+          !host.includes('://') &&
+          !host.includes('/') &&
+          !host.includes(' '),
+      ),
+    'ALLOWED_HOSTS entries must be host[:port] values without schemes, paths, or wildcards',
+  );
+
+const rawEnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    DATABASE_URL: databaseUrlSchema,
+    CLIENT_ORIGIN: clientOriginSchema,
+    ALLOWED_HOSTS: allowedHostsSchema,
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
+    ADMIN_SESSION_ABSOLUTE_HOURS: z.coerce.number().int().min(1).max(168).default(8),
+    TURNSTILE_SECRET_KEY: optionalNonEmptyString,
+    CLOUDINARY_CLOUD_NAME: optionalNonEmptyString,
+    CLOUDINARY_API_KEY: optionalNonEmptyString,
+    CLOUDINARY_API_SECRET: optionalNonEmptyString,
+  })
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV !== 'production') {
+      return;
+    }
+
+    const requiredInProd = [
+      'TURNSTILE_SECRET_KEY',
+      'CLOUDINARY_CLOUD_NAME',
+      'CLOUDINARY_API_KEY',
+      'CLOUDINARY_API_SECRET',
+    ] as const;
+
+    for (const key of requiredInProd) {
+      if (!data[key]) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: `${key} is required in production`,
+        });
+      }
+    }
+  });
+
+const parsed = rawEnvSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const summary = parsed.error.issues
+    .map((issue) => {
+      const path = issue.path.length > 0 ? issue.path.join('.') : 'env';
+      return `- ${path}: ${issue.message}`;
+    })
+    .join('\n');
+
+  console.error(`Invalid environment configuration:\n${summary}`);
+  process.exit(1);
+}
+
+export const env = parsed.data;
+export type Env = typeof env;
