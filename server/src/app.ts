@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
 import type { TtlCache } from './lib/cache';
+import type { ImageUploader } from './lib/cloudinary';
 import { createHttpLogger, logger as defaultLogger, type AppLogger } from './lib/logger';
 import type { TurnstileVerifier } from './lib/turnstile';
 import { createContentTypeGuard } from './middleware/contentType';
@@ -22,8 +23,12 @@ export interface AppDependencies {
   db: AppDatabase;
   withDbRetry: DbRetryFn;
   turnstileVerifier: TurnstileVerifier;
+  imageUploader: ImageUploader;
+  cloudinaryCloudName?: string;
+  cloudinaryFolder?: string;
   publicCache?: TtlCache;
   healthCache?: TtlCache;
+  onCacheInvalidate?: () => void;
   logger?: AppLogger;
   nodeEnv?: string;
   hashPepper?: string;
@@ -40,6 +45,8 @@ export function createApp(deps: AppDependencies) {
   const hashPepper = deps.hashPepper ?? env.HASH_PEPPER;
   const idleMinutes = deps.idleMinutes ?? env.ADMIN_SESSION_IDLE_MINUTES;
   const absoluteHours = deps.absoluteHours ?? env.ADMIN_SESSION_ABSOLUTE_HOURS;
+  const cloudinaryCloudName = deps.cloudinaryCloudName ?? env.CLOUDINARY_CLOUD_NAME;
+  const cloudinaryFolder = deps.cloudinaryFolder ?? env.CLOUDINARY_FOLDER;
 
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
@@ -64,7 +71,7 @@ export function createApp(deps: AppDependencies) {
 
   app.use(createHttpLogger(appLogger));
   app.use(createGlobalRateLimiter());
-  app.use(createContentTypeGuard());
+  app.use(createContentTypeGuard([{ method: 'POST', path: '/api/admin/uploads' }]));
   app.use(express.json({ limit: '20kb' }));
   app.use(cookieParser());
 
@@ -99,6 +106,10 @@ export function createApp(deps: AppDependencies) {
       idleMinutes,
       absoluteHours,
       logger: appLogger,
+      imageUploader: deps.imageUploader,
+      cloudinaryCloudName,
+      cloudinaryFolder,
+      onCacheInvalidate: deps.onCacheInvalidate,
       bcryptCompare: deps.bcryptCompare,
       bcryptHash: deps.bcryptHash,
     }),

@@ -2,6 +2,10 @@ import rateLimit from 'express-rate-limit';
 import {
   ADMIN_LOGIN_RATE_LIMIT_MAX,
   ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS,
+  ADMIN_UPLOAD_RATE_LIMIT_MAX,
+  ADMIN_UPLOAD_RATE_LIMIT_WINDOW_MS,
+  ADMIN_WRITE_RATE_LIMIT_MAX,
+  ADMIN_WRITE_RATE_LIMIT_WINDOW_MS,
   FORM_RATE_LIMIT_MAX,
   FORM_RATE_LIMIT_WINDOW_MS,
   HEALTH_RATE_LIMIT_MAX,
@@ -45,6 +49,26 @@ export function createAdminLoginRateLimiter() {
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'Too many attempts. Try again later.' },
+  });
+}
+
+export function createAdminWriteRateLimiter() {
+  return rateLimit({
+    windowMs: ADMIN_WRITE_RATE_LIMIT_WINDOW_MS,
+    limit: ADMIN_WRITE_RATE_LIMIT_MAX,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many admin requests, please slow down.' },
+  });
+}
+
+export function createAdminUploadRateLimiter() {
+  return rateLimit({
+    windowMs: ADMIN_UPLOAD_RATE_LIMIT_WINDOW_MS,
+    limit: ADMIN_UPLOAD_RATE_LIMIT_MAX,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Upload rate limit reached. Please try again later.' },
   });
 }
 

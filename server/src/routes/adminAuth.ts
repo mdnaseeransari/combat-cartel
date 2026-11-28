@@ -21,7 +21,14 @@ import {
 } from '../services/adminAuth.service';
 import type { DbRetryFn } from '../services/health.service';
 
-export type AdminRouterDb = AdminAuthDb & AdminSessionDb;
+import { createAdminContentRouter } from './admin/content';
+import { createAdminLeadsRouter } from './admin/leads';
+import { createAdminUploadsRouter } from './admin/uploads';
+import type { ImageUploader } from '../lib/cloudinary';
+import type { AdminContentDb } from '../services/adminContent.service';
+import type { AdminLeadsDb } from '../services/adminLeads.service';
+
+export type AdminRouterDb = AdminAuthDb & AdminSessionDb & AdminContentDb & AdminLeadsDb;
 
 export interface AdminAuthRouterDeps {
   db: AdminRouterDb;
@@ -32,6 +39,10 @@ export interface AdminAuthRouterDeps {
   idleMinutes: number;
   absoluteHours: number;
   logger: AppLogger;
+  imageUploader: ImageUploader;
+  cloudinaryCloudName?: string;
+  cloudinaryFolder: string;
+  onCacheInvalidate?: () => void;
   bcryptCompare?: BcryptCompareFn;
   bcryptHash?: BcryptHashFn;
 }
@@ -178,6 +189,33 @@ export function createAdminAuthRouter(deps: AdminAuthRouterDeps): Router {
       res.cookie(cookieName, rawToken, cookieOptions);
       res.status(200).json({ ok: true });
     },
+  );
+
+  router.use(
+    createAdminContentRouter({
+      db: deps.db,
+      withDbRetry: deps.withDbRetry,
+      imageUploader: deps.imageUploader,
+      cloudinaryCloudName: deps.cloudinaryCloudName,
+      cloudinaryFolder: deps.cloudinaryFolder,
+      logger: deps.logger,
+      onCacheInvalidate: deps.onCacheInvalidate,
+    }),
+  );
+
+  router.use(
+    createAdminLeadsRouter({
+      db: deps.db,
+      withDbRetry: deps.withDbRetry,
+      logger: deps.logger,
+    }),
+  );
+
+  router.use(
+    createAdminUploadsRouter({
+      imageUploader: deps.imageUploader,
+      logger: deps.logger,
+    }),
   );
 
   return router;

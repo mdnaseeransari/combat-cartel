@@ -95,6 +95,13 @@ const rawEnvSchema = z
     CLOUDINARY_CLOUD_NAME: optionalNonEmptyString,
     CLOUDINARY_API_KEY: optionalNonEmptyString,
     CLOUDINARY_API_SECRET: optionalNonEmptyString,
+    CLOUDINARY_FOLDER: z
+      .string()
+      .trim()
+      .min(1, 'CLOUDINARY_FOLDER cannot be empty')
+      .max(64, 'CLOUDINARY_FOLDER is too long')
+      .regex(/^[a-zA-Z0-9_-]+$/, 'CLOUDINARY_FOLDER may contain only letters, numbers, - and _')
+      .default('combat-cartel-dev'),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== 'production') {

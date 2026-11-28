@@ -9,11 +9,21 @@ vi.hoisted(() => {
   process.env['ALLOWED_HOSTS'] = '127.0.0.1,localhost:4000';
   process.env['TRUST_PROXY_HOPS'] = '0';
   process.env['HASH_PEPPER'] = 'test-only-fake-hash-pepper-0000000000000000';
+  process.env['CLOUDINARY_FOLDER'] = 'combat-cartel-test';
 });
 
 import { createApp, type AppDatabase } from '../src/app';
 import { TtlCache } from '../src/lib/cache';
+import type { ImageUploader } from '../src/lib/cloudinary';
 import { ServiceUnavailableError } from '../src/lib/db';
+
+const stubUploader: ImageUploader = {
+  uploadImage: vi.fn(async () => ({
+    url: 'https://res.cloudinary.com/test-cloud/image/upload/v1/combat-cartel-test/abc.jpg',
+    publicId: 'combat-cartel-test/abc',
+  })),
+  deleteImage: vi.fn(async () => undefined),
+};
 
 interface MockDbOptions {
   activeClassIds?: string[];
@@ -27,9 +37,13 @@ function createMockDb(options: MockDbOptions = {}) {
   const createdTrialBookings: Array<Record<string, unknown>> = [];
   const createdEnquiries: Array<Record<string, unknown>> = [];
 
+  const noop = vi.fn(async () => ({} as never));
+  const noopNull = vi.fn(async () => null);
+
   const db: AppDatabase = {
     siteSetting: {
       findFirst: vi.fn(async () => ({
+        id: 'set_1',
         gymName: '[PLACEHOLDER] Combat Cartel',
         tagline: '[PLACEHOLDER] MMA Gym',
         heroTitle: '[PLACEHOLDER] Train Hard',
@@ -46,17 +60,27 @@ function createMockDb(options: MockDbOptions = {}) {
         openingHours: [{ day: 'Monday', open: '06:00', close: '21:30', isClosed: false }],
         stats: [{ label: '[PLACEHOLDER] Mats', value: '00' }],
         heroImageUrl: '/placeholders/hero.svg',
+        heroImagePublicId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       })),
+      create: noop,
+      update: noop,
     },
     highlight: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true });
-        return [{ id: 'hl_1', title: '[PLACEHOLDER] Title', text: '[PLACEHOLDER] Text' }];
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
+        return [{ id: 'hl_1', title: '[PLACEHOLDER] Title', text: '[PLACEHOLDER] Text' }] as never;
       }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
     },
     classType: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true });
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
         return [
           {
             id: 'cls_mma',
@@ -65,12 +89,17 @@ function createMockDb(options: MockDbOptions = {}) {
             description: '[PLACEHOLDER] Desc',
             imageUrl: '/placeholders/class.svg',
           },
-        ];
+        ] as never;
       }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
     },
     trainer: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true });
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
         return [
           {
             id: 'trn_1',
@@ -80,12 +109,20 @@ function createMockDb(options: MockDbOptions = {}) {
             specialties: ['MMA'],
             photoUrl: '/placeholders/trainer.svg',
           },
-        ];
+        ] as never;
       }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
     },
     scheduleSlot: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true, classType: { isActive: true } });
+        expect((args as { where?: unknown }).where).toEqual({
+          isActive: true,
+          classType: { isActive: true },
+        });
         return [
           {
             id: 'slot_1',
@@ -103,12 +140,17 @@ function createMockDb(options: MockDbOptions = {}) {
             classType: { id: 'cls_mma', name: '[PLACEHOLDER] MMA', slug: 'mma' },
             trainer: { id: 'trn_inactive', name: '[PLACEHOLDER] Hidden Coach', isActive: false },
           },
-        ];
+        ] as never;
       }),
+      findUnique: noopNull,
+      count: vi.fn(async () => 0),
+      create: noop,
+      update: noop,
+      delete: noop,
     },
     pricingPlan: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true });
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
         return [
           {
             id: 'plan_1',
@@ -119,18 +161,28 @@ function createMockDb(options: MockDbOptions = {}) {
             features: ['[PLACEHOLDER] Daily access'],
             isHighlighted: true,
           },
-        ];
+        ] as never;
       }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
     },
     galleryImage: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true });
-        return [{ id: 'gal_1', url: '/placeholders/gallery-1.svg', caption: '[PLACEHOLDER] Mat' }];
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
+        return [{ id: 'gal_1', url: '/placeholders/gallery-1.svg', caption: '[PLACEHOLDER] Mat' }] as never;
       }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
     },
     gearItem: {
       findMany: vi.fn(async (args) => {
-        expect(args.where).toEqual({ isActive: true });
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
         return [
           {
             id: 'gear_1',
@@ -140,8 +192,29 @@ function createMockDb(options: MockDbOptions = {}) {
             imageUrl: '/placeholders/gear.svg',
             isAvailable: true,
           },
-        ];
+        ] as never;
       }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
+    },
+    trialBooking: {
+      count: vi.fn(async () => 0),
+      findMany: vi.fn(async () => []),
+      findUnique: noopNull,
+      update: noop,
+      delete: noop,
+      deleteMany: vi.fn(async () => ({ count: 0 })),
+    },
+    enquiry: {
+      count: vi.fn(async () => 0),
+      findMany: vi.fn(async () => []),
+      findUnique: noopNull,
+      update: noop,
+      delete: noop,
+      deleteMany: vi.fn(async () => ({ count: 0 })),
     },
     adminUser: {
       findUnique: vi.fn(async () => null),
@@ -199,6 +272,7 @@ function buildTestApp(options: MockDbOptions = {}, turnstileOk = true) {
     db: mock.db,
     withDbRetry,
     turnstileVerifier,
+    imageUploader: stubUploader,
     publicCache,
     healthCache,
   });

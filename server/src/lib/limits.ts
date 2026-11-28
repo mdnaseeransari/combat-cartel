@@ -51,3 +51,21 @@ export const ADMIN_CSRF_VALUE = 'cc-admin';
 
 export const ADMIN_COOKIE_NAME_DEV = 'cc_admin';
 export const ADMIN_COOKIE_NAME_PROD = '__Host-cc_admin';
+
+export const ADMIN_WRITE_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+export const ADMIN_WRITE_RATE_LIMIT_MAX = 120;
+
+export const ADMIN_UPLOAD_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+export const ADMIN_UPLOAD_RATE_LIMIT_MAX = 30;
+
+export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+export const UPLOAD_MAX_DIMENSION = 2000;
+
+export const URL_MAX_LENGTH = 2000;
+export const ADMIN_PAGE_DEFAULT = 1;
+export const ADMIN_PAGE_SIZE_DEFAULT = 20;
+export const ADMIN_PAGE_SIZE_MAX = 50;
+export const ADMIN_SEARCH_MAX_LENGTH = 50;
+
+export const LEAD_PURGE_MIN_DAYS = 30;
+export const LEAD_PURGE_MAX_DAYS = 3650;

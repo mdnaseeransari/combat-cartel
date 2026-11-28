@@ -15,6 +15,7 @@ interface HttpLikeError extends Error {
   status?: number;
   statusCode?: number;
   type?: string;
+  code?: string;
 }
 
 export const notFoundHandler: RequestHandler = (_req, res) => {
@@ -24,6 +25,15 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
 export const errorHandler: ErrorRequestHandler = (err: HttpLikeError, req, res, _next) => {
   if (err instanceof AppHttpError) {
     res.status(err.status).json({ error: err.message });
+    return;
+  }
+
+  if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({ error: 'Uploaded file exceeds the maximum allowed size' });
+      return;
+    }
+    res.status(400).json({ error: 'Invalid file upload' });
     return;
   }
 

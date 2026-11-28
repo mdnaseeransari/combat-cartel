@@ -14,11 +14,21 @@ vi.hoisted(() => {
   process.env['ALLOWED_HOSTS'] = '127.0.0.1,localhost:4000';
   process.env['TRUST_PROXY_HOPS'] = '1';
   process.env['HASH_PEPPER'] = 'test-only-fake-hash-pepper-0000000000000000';
+  process.env['CLOUDINARY_FOLDER'] = 'combat-cartel-test';
 });
 
 import { createApp, type AppDatabase } from '../src/app';
 import { hashSessionToken } from '../src/lib/authCrypto';
+import type { ImageUploader } from '../src/lib/cloudinary';
 import { DUMMY_BCRYPT_HASH } from '../src/services/adminAuth.service';
+
+const stubUploader: ImageUploader = {
+  uploadImage: vi.fn(async () => ({
+    url: 'https://res.cloudinary.com/test-cloud/image/upload/v1/combat-cartel-test/abc.jpg',
+    publicId: 'combat-cartel-test/abc',
+  })),
+  deleteImage: vi.fn(async () => undefined),
+};
 
 interface InMemorySession {
   id: string;
@@ -59,15 +69,21 @@ function createInMemoryAuthDb(initialEmail = 'owner@combatcartel.test', initialP
     orList: Array<{ scope: 'ACCOUNT' | 'IP'; keyHash: string }>,
   ) => orList.some((c) => c.scope === row.scope && c.keyHash === row.keyHash);
 
+  const noop = vi.fn(async () => ({} as never));
+  const noopNull = vi.fn(async () => null);
+  const noopMany = vi.fn(async () => []);
+
   const db: AppDatabase = {
-    siteSetting: { findFirst: vi.fn(async () => null) },
-    highlight: { findMany: vi.fn(async () => []) },
-    classType: { findMany: vi.fn(async () => []) },
-    trainer: { findMany: vi.fn(async () => []) },
-    scheduleSlot: { findMany: vi.fn(async () => []) },
-    pricingPlan: { findMany: vi.fn(async () => []) },
-    galleryImage: { findMany: vi.fn(async () => []) },
-    gearItem: { findMany: vi.fn(async () => []) },
+    siteSetting: { findFirst: noopNull, create: noop, update: noop },
+    highlight: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    classType: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    trainer: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    scheduleSlot: { findMany: noopMany, findUnique: noopNull, count: vi.fn(async () => 0), create: noop, update: noop, delete: noop },
+    pricingPlan: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    galleryImage: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    gearItem: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    trialBooking: { count: vi.fn(async () => 0), findMany: noopMany, findUnique: noopNull, update: noop, delete: noop, deleteMany: vi.fn(async () => ({ count: 0 })) },
+    enquiry: { count: vi.fn(async () => 0), findMany: noopMany, findUnique: noopNull, update: noop, delete: noop, deleteMany: vi.fn(async () => ({ count: 0 })) },
     adminUser: {
       findUnique: vi.fn(async ({ where }) => {
         if ('email' in where && where.email === admin.email) {
@@ -252,6 +268,7 @@ function buildTestAdminApp(options: {
     db: store.db,
     withDbRetry,
     turnstileVerifier: vi.fn(async () => true),
+    imageUploader: stubUploader,
     logger: logCapture.logger,
     nodeEnv: options.nodeEnv ?? 'development',
     hashPepper: TEST_HASH_PEPPER,
@@ -661,5 +678,142 @@ describe('Admin authentication & session security', () => {
     expect(logsText).not.toContain(newPass);
     expect(logsText).not.toContain(store.getAdmin().passwordHash);
     expect(logsText).not.toContain(freshCookie.split('=')[1] ?? 'none');
+  });
+
+  it('grows progressive lockout delay and enforces IP (15) and account-only (30) thresholds', async () => {
+    const { app, logCapture } = buildTestAdminApp();
+    const attackerIp = '198.51.100.55';
+
+    // 5 failures -> 30s lock
+    for (let i = 0; i < 5; i += 1) {
+      await request(app)
+        .post('/api/admin/login')
+        .set('Host', 'localhost:4000')
+        .set('Origin', 'http://localhost:5173')
+        .set('X-Requested-With', 'cc-admin')
+        .set('X-Forwarded-For', attackerIp)
+        .send({ email: 'owner@combatcartel.test', password: 'wrong-password-12345' });
+    }
+    const lock1 = await request(app)
+      .post('/api/admin/login')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('X-Forwarded-For', attackerIp)
+      .send({ email: 'owner@combatcartel.test', password: 'wrong-password-12345' });
+    expect(lock1.status).toBe(429);
+    expect(Number(lock1.headers['retry-after'])).toBe(30);
+
+    // Advance 31s, fail a 6th time -> 60s lock
+    vi.setSystemTime(new Date(Date.now() + 31_000));
+    await request(app)
+      .post('/api/admin/login')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('X-Forwarded-For', attackerIp)
+      .send({ email: 'owner@combatcartel.test', password: 'wrong-password-12345' });
+    const lock2 = await request(app)
+      .post('/api/admin/login')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('X-Forwarded-For', attackerIp)
+      .send({ email: 'owner@combatcartel.test', password: 'wrong-password-12345' });
+    expect(lock2.status).toBe(429);
+    expect(Number(lock2.headers['retry-after'])).toBe(60);
+
+    // Account-only threshold: 30 failures across distinct IPs (<5 per IP so neither pair nor IP locks)
+    for (let i = 0; i < 30; i += 1) {
+      const rotatingIp = `203.0.113.${10 + Math.floor(i / 3)}`;
+      await request(app)
+        .post('/api/admin/login')
+        .set('Host', 'localhost:4000')
+        .set('Origin', 'http://localhost:5173')
+        .set('X-Requested-With', 'cc-admin')
+        .set('X-Forwarded-For', rotatingIp)
+        .send({ email: 'owner@combatcartel.test', password: 'wrong-password-12345' });
+    }
+    const acctLocked = await request(app)
+      .post('/api/admin/login')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('X-Forwarded-For', '203.0.113.250')
+      .send({ email: 'owner@combatcartel.test', password: 'Correct-Test-Passphrase-99!' });
+    expect(acctLocked.status).toBe(429);
+
+    const logs = logCapture.getLogsText();
+    expect(logs).toContain('login_failure');
+    expect(logs).toContain('lockout');
+    expect(logs).not.toContain(attackerIp);
+    expect(logs).not.toContain('owner@combatcartel.test');
+  });
+
+  it('enforces CSRF on logout/change-password and rejects email-matching or identical new passwords', async () => {
+    const rawEmail = 'owner@combatcartel.test';
+    const initialPass = 'Correct-Test-Passphrase-99!';
+    const { app, logCapture } = buildTestAdminApp({
+      initialEmail: rawEmail,
+      initialPassword: initialPass,
+    });
+
+    const loginRes = await request(app)
+      .post('/api/admin/login')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .send({ email: rawEmail, password: initialPass });
+    const cookie = extractCookieHeader(loginRes.headers['set-cookie']);
+
+    // CSRF checks on logout & change-password
+    const logoutNoCsrf = await request(app)
+      .post('/api/admin/logout')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', cookie);
+    expect(logoutNoCsrf.status).toBe(403);
+
+    const changeNoOrigin = await request(app)
+      .post('/api/admin/change-password')
+      .set('Host', 'localhost:4000')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ currentPassword: initialPass, newPassword: 'Another-Strong-Pass-123!' });
+    expect(changeNoOrigin.status).toBe(403);
+
+    // Password matching email rejected
+    const sameAsEmail = await request(app)
+      .post('/api/admin/change-password')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ currentPassword: initialPass, newPassword: rawEmail });
+    expect(sameAsEmail.status).toBe(400);
+
+    // Same as current password rejected
+    const sameAsCurrent = await request(app)
+      .post('/api/admin/change-password')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ currentPassword: initialPass, newPassword: initialPass });
+    expect(sameAsCurrent.status).toBe(400);
+
+    // Expire session and verify session_expired log never leaks raw email or IP
+    vi.setSystemTime(new Date(Date.now() + 61 * 60 * 1000));
+    const expiredRes = await request(app)
+      .get('/api/admin/me')
+      .set('Host', 'localhost:4000')
+      .set('X-Forwarded-For', '198.51.100.88')
+      .set('Cookie', cookie);
+    expect(expiredRes.status).toBe(401);
+
+    const logs = logCapture.getLogsText();
+    expect(logs).toContain('session_expired');
+    expect(logs).not.toContain('198.51.100.88');
+    expect(logs).not.toContain(rawEmail);
   });
 });

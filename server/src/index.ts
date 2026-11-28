@@ -1,13 +1,25 @@
 import { createApp } from './app';
 import { env } from './config/env';
+import { createCloudinaryUploader } from './lib/cloudinary';
 import { closeDb, prisma, withDbRetry } from './lib/db';
 import { logger } from './lib/logger';
 import { verifyTurnstileToken } from './lib/turnstile';
 
+const imageUploader = createCloudinaryUploader({
+  cloudName: env.CLOUDINARY_CLOUD_NAME,
+  apiKey: env.CLOUDINARY_API_KEY,
+  apiSecret: env.CLOUDINARY_API_SECRET,
+  folder: env.CLOUDINARY_FOLDER,
+  logger,
+});
+
 const app = createApp({
-  db: prisma,
+  db: prisma as unknown as Parameters<typeof createApp>[0]['db'],
   withDbRetry,
   turnstileVerifier: verifyTurnstileToken,
+  imageUploader,
+  cloudinaryCloudName: env.CLOUDINARY_CLOUD_NAME,
+  cloudinaryFolder: env.CLOUDINARY_FOLDER,
 });
 
 const server = app.listen(env.PORT, () => {
