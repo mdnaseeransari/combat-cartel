@@ -1,6 +1,16 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { logger } from '../lib/logger';
 
+export class AppHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'AppHttpError';
+    this.status = status;
+  }
+}
+
 interface HttpLikeError extends Error {
   status?: number;
   statusCode?: number;
@@ -12,6 +22,11 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
 };
 
 export const errorHandler: ErrorRequestHandler = (err: HttpLikeError, req, res, _next) => {
+  if (err instanceof AppHttpError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+
   if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
     res.status(400).json({ error: 'Invalid JSON payload' });
     return;
