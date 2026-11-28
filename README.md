@@ -2,7 +2,7 @@
 
 Website and admin platform for **Combat Cartel** (MMA / fighting gym, India).
 
-> **Note:** This project is in early scaffolding (Task 1). No database models, pages, or admin flows have been built yet.
+> **Note:** Task 2 adds the Prisma PostgreSQL schema, initial migration with SQL `CHECK` constraints, placeholder seed, and CLI admin creation script. Public pages, API routes, and authentication middleware come in later tasks.
 
 ---
 
@@ -58,7 +58,26 @@ npm --prefix client ci
 
 *(During initial development when updating dependencies, `npm install` updates the lockfile in that directory.)*
 
-### 4. Run Client and Server (Two Terminals)
+### 4. Local Database Migrate, Seed, and Admin Creation
+
+Once local PostgreSQL is running and `server/.env` points to your local `DATABASE_URL`:
+
+```bash
+# 1. Apply migrations and generate Prisma client
+npm --prefix server run db:migrate
+
+# 2. Seed [PLACEHOLDER] content (refuses non-localhost unless --allow-remote-db is passed)
+npm --prefix server run db:seed
+
+# 3. Create the single admin user interactively (hidden password input; never pass via CLI/env)
+npm --prefix server run db:create-admin
+```
+
+- `npm --prefix server run build` runs `prisma generate && tsc`, so clean checkouts (including Render builds) regenerate `server/src/generated/prisma` automatically.
+- **Database Pool & TLS:** `server/src/lib/dbConfig.ts` enforces a pool size of `5`, `5000ms` connect timeout, and `30000ms` idle timeout (plus URL query defaults). With `DATABASE_SSL=auto` (default), TLS is disabled for `localhost`/`127.0.0.1` and enabled with certificate verification (`DATABASE_SSL_REJECT_UNAUTHORIZED=true`) in production/remote environments.
+- **Admin-Editable Content (upcoming tasks):** `SiteSetting` (gym name, tagline, hero/about copy, phone, WhatsApp digits, email, address, map embed URL, social links, opening hours, stats, hero image), `Highlight`, `ClassType`, `Trainer`, `ScheduleSlot`, `PricingPlan`, `GalleryImage`, `GearItem`, plus status/retention management for `TrialBooking` and `Enquiry`.
+
+### 5. Run Client and Server (Two Terminals)
 
 Run the backend and frontend in two separate terminals from the repository root:
 
@@ -97,5 +116,6 @@ All root scripts delegate to `/client` or `/server` with `npm --prefix`:
 - **`ALLOWED_HOSTS` in Production:** In production, `ALLOWED_HOSTS` **must include BOTH** the public `www` domain (e.g., `www.example.com`) **and** the backend's own `onrender.com` hostname (e.g., `combat-cartel-api.onrender.com`). External keep-alive health pings and Render's own health checks arrive via the backend hostname, while rewritten `/api/*` requests may carry either hostname depending on Render's proxy behavior.
   - **Safe Post-Deploy Host Verification:** After deploying, verify which `Host` header Render delivers by checking that `GET https://<backend>.onrender.com/api/health` and `GET https://www.<domain>/api/health` both return `200 { "ok": true }` (rather than `421`), and if needed temporarily inspect `req.hostname` in a non-sensitive diagnostic without logging cookies, headers, or secrets.
 - **`TRUST_PROXY_HOPS`:** Express sits behind two proxies in production on Render (`TRUST_PROXY_HOPS=2`). Verify `req.ip` matches your real visitor IP (not an internal proxy IP) via `/api/health` or rate-limit behavior after deploy. If Cloudflare is added in front later, revisit both `TRUST_PROXY_HOPS` and `ALLOWED_HOSTS`.
-- **Database Role & Migrations:** A restricted runtime PostgreSQL role is postponed until before launch and will be enabled by updating only `DATABASE_URL` in the Render dashboard. Never put production `DATABASE_URL` in local files. Render's start command must ONLY start the server (`npm run start`)—never run migrations or seeds automatically on deploy.
+- **Database Role & Migrations:** A restricted runtime PostgreSQL role is postponed until before launch and will be enabled by updating only `DATABASE_URL` in the Render dashboard. Never put production `DATABASE_URL` in local files. Production migrations are run **manually** by the owner after taking a database backup using `npx prisma migrate deploy` (never automatically at deploy time). Render's start command must ONLY start the server (`npm run start`).
+- **Remote DB Safety Guard:** `db:seed` and `db:create-admin` print the target host and refuse to run against non-`localhost`/`127.0.0.1` hosts unless you explicitly type `--allow-remote-db` each time (no default, no env-var bypass).
 - **Supply Chain:** Keep `package-lock.json` committed, install with `npm ci`, and enable GitHub **Dependabot security alerts**.

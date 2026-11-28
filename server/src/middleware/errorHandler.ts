@@ -27,6 +27,11 @@ export const errorHandler: ErrorRequestHandler = (err: HttpLikeError, req, res, 
     return;
   }
 
+  if (err.status === 503 || err.statusCode === 503) {
+    res.status(503).json({ error: 'Service temporarily unavailable' });
+    return;
+  }
+
   logger.error(
     {
       err: { name: err.name, message: err.message, stack: err.stack },

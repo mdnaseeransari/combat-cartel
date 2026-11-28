@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Placeholder hero image">
+  <rect width="1200" height="675" fill="#0F0A1F" />
+  <rect x="24" y="24" width="1152" height="627" fill="none" stroke="#A875E8" stroke-width="2" stroke-opacity="0.4" />
+  <text x="600" y="345" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="48" font-weight="700" text-anchor="middle" letter-spacing="6">PLACEHOLDER</text>
+</svg>

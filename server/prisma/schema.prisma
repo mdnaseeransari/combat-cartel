@@ -1,0 +1,229 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TrialBookingStatus {
+  NEW
+  CONTACTED
+  ATTENDED
+  CANCELLED
+}
+
+enum EnquiryStatus {
+  NEW
+  HANDLED
+}
+
+enum ThrottleScope {
+  ACCOUNT
+  IP
+}
+
+model SiteSetting {
+  id                String   @id @default(cuid())
+  gymName           String
+  tagline           String
+  heroTitle         String
+  heroSubtitle      String
+  aboutText         String
+  phone             String
+  whatsappNumber    String
+  email             String?
+  address           String
+  mapEmbedUrl       String?
+  instagramUrl      String?
+  facebookUrl       String?
+  youtubeUrl        String?
+  openingHours      Json
+  stats             Json
+  heroImageUrl      String
+  heroImagePublicId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Highlight {
+  id        String   @id @default(cuid())
+  title     String
+  text      String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model ClassType {
+  id            String         @id @default(cuid())
+  name          String
+  slug          String         @unique
+  description   String
+  imageUrl      String
+  imagePublicId String?
+  sortOrder     Int            @default(0)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  scheduleSlots ScheduleSlot[]
+  trialBookings TrialBooking[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Trainer {
+  id            String         @id @default(cuid())
+  name          String
+  title         String
+  bio           String
+  specialties   String[]
+  photoUrl      String
+  photoPublicId String?
+  sortOrder     Int            @default(0)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  scheduleSlots ScheduleSlot[]
+
+  @@index([isActive, sortOrder])
+}
+
+model ScheduleSlot {
+  id          String    @id @default(cuid())
+  classTypeId String
+  classType   ClassType @relation(fields: [classTypeId], references: [id], onDelete: Cascade)
+  trainerId   String?
+  trainer     Trainer?  @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([dayOfWeek, startTime])
+  @@index([classTypeId])
+  @@index([trainerId])
+}
+
+model PricingPlan {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  priceInr      Int
+  periodLabel   String
+  description   String
+  features      String[]
+  isHighlighted Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  url       String
+  publicId  String?
+  caption   String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model GearItem {
+  id            String   @id @default(cuid())
+  name          String
+  description   String
+  priceInr      Int?
+  imageUrl      String
+  imagePublicId String?
+  isAvailable   Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model TrialBooking {
+  id            String             @id @default(cuid())
+  name          String
+  phone         String
+  email         String?
+  classTypeId   String?
+  classType     ClassType?         @relation(fields: [classTypeId], references: [id], onDelete: SetNull)
+  preferredDate DateTime?
+  message       String?
+  consent       Boolean
+  status        TrialBookingStatus @default(NEW)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([phone, createdAt])
+  @@index([status, createdAt])
+}
+
+model Enquiry {
+  id        String        @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  message   String
+  consent   Boolean
+  status    EnquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([phone, createdAt])
+  @@index([status, createdAt])
+}
+
+model AdminUser {
+  id                String         @id @default(cuid())
+  email             String         @unique
+  passwordHash      String
+  passwordChangedAt DateTime       @default(now())
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  sessions          AdminSession[]
+}
+
+model AdminSession {
+  id         String    @id @default(cuid())
+  adminId    String
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  userAgent  String?
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model LoginThrottle {
+  id            String        @id @default(cuid())
+  scope         ThrottleScope
+  keyHash       String
+  failures      Int           @default(0)
+  lockedUntil   DateTime?
+  lastFailureAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([scope, keyHash])
+}

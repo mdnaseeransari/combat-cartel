@@ -10,6 +10,9 @@ coverage/
 .vscode/
 .idea/
 *.sql
+!server/prisma/migrations/
+!server/prisma/migrations/**
+server/src/generated/
 *.dump
 *.bak
 *.gpg

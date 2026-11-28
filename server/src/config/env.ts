@@ -8,17 +8,32 @@ const optionalNonEmptyString = z.preprocess(
   z.string().trim().min(1).optional(),
 );
 
-const databaseUrlSchema = z.preprocess(
-  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  z
-    .string()
-    .trim()
-    .refine(
-      (value) => value.startsWith('postgresql://') || value.startsWith('postgres://'),
-      'Must be a postgresql:// connection string',
-    )
-    .optional(),
-);
+const booleanStringSchema = z.preprocess((value) => {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true') return true;
+    if (normalized === 'false') return false;
+  }
+  return value;
+}, z.boolean());
+
+const databaseUrlSchema = z
+  .string()
+  .trim()
+  .min(1, 'DATABASE_URL is required')
+  .refine(
+    (value) => value.startsWith('postgresql://') || value.startsWith('postgres://'),
+    'DATABASE_URL must be a postgresql:// connection string',
+  )
+  .refine((value) => {
+    try {
+      const parsed = new URL(value);
+      return Boolean(parsed.hostname);
+    } catch {
+      return false;
+    }
+  }, 'DATABASE_URL must be a valid PostgreSQL URL');
 
 const clientOriginSchema = z
   .string()
@@ -65,6 +80,8 @@ const rawEnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_URL: databaseUrlSchema,
+    DATABASE_SSL: z.enum(['auto', 'require', 'disable']).default('auto'),
+    DATABASE_SSL_REJECT_UNAUTHORIZED: booleanStringSchema.default(true),
     CLIENT_ORIGIN: clientOriginSchema,
     ALLOWED_HOSTS: allowedHostsSchema,
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
