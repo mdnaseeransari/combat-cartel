@@ -5,10 +5,18 @@ interface SafeImageProps {
   alt: string;
   width: number;
   height: number;
+  priority?: boolean;
   className?: string;
 }
 
-export function SafeImage({ src, alt, width, height, className = '' }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  width,
+  height,
+  priority = false,
+  className = '',
+}: SafeImageProps) {
   const safeSrc = transformCloudinaryUrl(src, width);
 
   return (
@@ -17,7 +25,8 @@ export function SafeImage({ src, alt, width, height, className = '' }: SafeImage
       alt={alt}
       width={width}
       height={height}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       decoding="async"
       className={className}
     />

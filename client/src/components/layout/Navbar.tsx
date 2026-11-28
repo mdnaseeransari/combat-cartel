@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Menu, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { clientEnv } from '../../lib/env';
@@ -17,8 +17,12 @@ const NAV_ITEMS = [
   { to: '/contact', label: 'Contact' },
 ] as const;
 
-export function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
+interface NavbarProps {
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
+}
+
+export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -28,7 +32,10 @@ export function Navbar() {
     if (!mobileOpen) {
       if (wasOpenRef.current) {
         wasOpenRef.current = false;
-        menuButtonRef.current?.focus();
+        const btn = menuButtonRef.current;
+        if (btn && btn.offsetParent !== null) {
+          btn.focus();
+        }
       }
       return undefined;
     }
@@ -38,10 +45,18 @@ export function Navbar() {
     document.body.style.overflow = 'hidden';
     closeButtonRef.current?.focus();
 
+    const desktopMql = window.matchMedia('(min-width: 1024px)');
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        onMobileOpenChange(false);
+      }
+    };
+    desktopMql.addEventListener('change', handleMediaChange);
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setMobileOpen(false);
+        onMobileOpenChange(false);
         return;
       }
 
@@ -76,135 +91,146 @@ export function Navbar() {
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      desktopMql.removeEventListener('change', handleMediaChange);
       document.body.style.overflow = previousOverflow;
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, onMobileOpenChange]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur">
-      <Container className="flex h-16 items-center justify-between gap-4">
-        <Logo />
+    <>
+      <header className="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur">
+        <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
+          <Logo />
 
-        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-5">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) =>
-                `text-sm font-medium transition-colors ${
-                  isActive ? 'text-primary' : 'text-text-muted hover:text-text'
-                }`
-              }
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-5">
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  `text-sm font-medium transition-colors ${
+                    isActive ? 'text-primary' : 'text-text-muted hover:text-text'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+            {clientEnv.showAdminLink ? (
+              <NavLink
+                to={`/${clientEnv.adminPath}`}
+                className={({ isActive }) =>
+                  `text-sm font-medium transition-colors ${
+                    isActive ? 'text-primary' : 'text-text-muted hover:text-text'
+                  }`
+                }
+              >
+                Login
+              </NavLink>
+            ) : null}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Button
+              to="/trial"
+              className="whitespace-nowrap px-3 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm"
             >
-              {item.label}
-            </NavLink>
-          ))}
-          {clientEnv.showAdminLink ? (
-            <NavLink
-              to={`/${clientEnv.adminPath}`}
-              className={({ isActive }) =>
-                `text-sm font-medium transition-colors ${
-                  isActive ? 'text-primary' : 'text-text-muted hover:text-text'
-                }`
-              }
+              <span className="sm:hidden">Free Trial</span>
+              <span className="hidden sm:inline">Book Free Trial</span>
+            </Button>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="inline-flex lg:hidden items-center justify-center rounded-md border border-border p-2 text-text hover:bg-surface"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => onMobileOpenChange(!mobileOpen)}
             >
-              Login
-            </NavLink>
-          ) : null}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <Button to="/contact" className="hidden sm:inline-flex">
-            Book Free Trial
-          </Button>
-
-          <button
-            ref={menuButtonRef}
-            type="button"
-            className="inline-flex lg:hidden items-center justify-center rounded-md border border-border p-2 text-text hover:bg-surface"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            onClick={() => setMobileOpen((prev) => !prev)}
-          >
-            {mobileOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </Container>
+              {mobileOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </Container>
+      </header>
 
       {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden bg-bg/80 backdrop-blur-sm">
-          <div
-            id="mobile-nav-drawer"
-            ref={drawerRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation"
-            className="ml-auto flex h-full w-full max-w-xs flex-col justify-between border-l border-border bg-surface p-6 shadow-2xl"
-          >
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-xl tracking-wider uppercase text-text">
-                  Menu
-                </span>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="rounded-md border border-border p-2 text-text hover:bg-surface-elevated"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-
-              <nav aria-label="Mobile navigation links" className="flex flex-col gap-3">
-                {NAV_ITEMS.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/'}
-                    onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `rounded-md px-3 py-2 text-base font-medium transition-colors ${
-                        isActive
-                          ? 'bg-surface-elevated text-primary'
-                          : 'text-text-muted hover:bg-surface-elevated hover:text-text'
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
-                {clientEnv.showAdminLink ? (
-                  <NavLink
-                    to={`/${clientEnv.adminPath}`}
-                    onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `rounded-md px-3 py-2 text-base font-medium transition-colors ${
-                        isActive
-                          ? 'bg-surface-elevated text-primary'
-                          : 'text-text-muted hover:bg-surface-elevated hover:text-text'
-                      }`
-                    }
-                  >
-                    Login
-                  </NavLink>
-                ) : null}
-              </nav>
+        <div
+          id="mobile-nav-drawer"
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="fixed inset-0 z-50 lg:hidden flex flex-col justify-between overflow-y-auto bg-bg p-6"
+        >
+          <div className="space-y-6">
+            <div className="flex items-center justify-between border-b border-border pb-4">
+              <span className="font-display text-2xl tracking-wider uppercase text-text">
+                Menu
+              </span>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => onMobileOpenChange(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface text-text hover:bg-surface-elevated"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
 
-            <Button to="/contact" onClick={() => setMobileOpen(false)} className="w-full">
+            <nav aria-label="Mobile navigation links" className="flex flex-col gap-2">
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  onClick={() => onMobileOpenChange(false)}
+                  className={({ isActive }) =>
+                    `flex min-h-[44px] items-center rounded-md px-4 py-3 text-base font-medium transition-colors ${
+                      isActive
+                        ? 'bg-surface-elevated text-primary'
+                        : 'text-text hover:bg-surface hover:text-primary'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              {clientEnv.showAdminLink ? (
+                <NavLink
+                  to={`/${clientEnv.adminPath}`}
+                  onClick={() => onMobileOpenChange(false)}
+                  className={({ isActive }) =>
+                    `flex min-h-[44px] items-center rounded-md px-4 py-3 text-base font-medium transition-colors ${
+                      isActive
+                        ? 'bg-surface-elevated text-primary'
+                        : 'text-text hover:bg-surface hover:text-primary'
+                    }`
+                  }
+                >
+                  Login
+                </NavLink>
+              ) : null}
+            </nav>
+          </div>
+
+          <div className="mt-8 shrink-0 border-t border-border pt-5">
+            <Button
+              to="/trial"
+              onClick={() => onMobileOpenChange(false)}
+              className="w-full min-h-[44px]"
+            >
               Book Free Trial
             </Button>
           </div>
         </div>
       ) : null}
-    </header>
+    </>
   );
 }

@@ -4,24 +4,37 @@ import { Layout } from './components/layout/Layout';
 import { Container } from './components/ui/Container';
 import { Skeleton } from './components/ui/Skeleton';
 import { clientEnv } from './lib/env';
-import { AboutPage } from './pages/AboutPage';
-import { ClassesPage } from './pages/ClassesPage';
-import { ContactPage } from './pages/ContactPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { GearPage } from './pages/GearPage';
 import { HomePage } from './pages/HomePage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { PricingPage } from './pages/PricingPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { TrainersPage } from './pages/TrainersPage';
 
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ClassesPage = lazy(() => import('./pages/ClassesPage'));
+const TrainersPage = lazy(() => import('./pages/TrainersPage'));
+const TrialPage = lazy(() => import('./pages/TrialPage'));
+const PricingPage = lazy(() =>
+  import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })),
+);
+const GalleryPage = lazy(() =>
+  import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })),
+);
+const GearPage = lazy(() =>
+  import('./pages/GearPage').then((m) => ({ default: m.GearPage })),
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
 const AdminPlaceholderPage = lazy(() => import('./pages/admin/AdminPlaceholderPage'));
 
-function AdminRouteFallback() {
+function RouteFallback() {
   return (
     <Container className="py-14 space-y-4">
-      <Skeleton className="h-10 w-56" label="Loading admin section" />
-      <Skeleton className="h-24 w-full" label="Loading admin content" />
+      <Skeleton className="h-10 w-56" label="Loading page heading" />
+      <Skeleton className="h-32 w-full" label="Loading page content" />
     </Container>
   );
 }
@@ -29,26 +42,22 @@ function AdminRouteFallback() {
 export default function App() {
   return (
     <Layout>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/classes" element={<ClassesPage />} />
-        <Route path="/trainers" element={<TrainersPage />} />
-        <Route path="/pricing" element={<PricingPage />} />
-        <Route path="/gallery" element={<GalleryPage />} />
-        <Route path="/gear" element={<GearPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route
-          path={`/${clientEnv.adminPath}/*`}
-          element={
-            <Suspense fallback={<AdminRouteFallback />}>
-              <AdminPlaceholderPage />
-            </Suspense>
-          }
-        />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/classes" element={<ClassesPage />} />
+          <Route path="/trainers" element={<TrainersPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/gallery" element={<GalleryPage />} />
+          <Route path="/gear" element={<GearPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/trial" element={<TrialPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path={`/${clientEnv.adminPath}/*`} element={<AdminPlaceholderPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </Layout>
   );
 }

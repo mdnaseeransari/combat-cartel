@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
@@ -11,6 +11,7 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   const isFirstRender = useRef(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -27,19 +28,20 @@ export function Layout({ children }: LayoutProps) {
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <a
         href="#main-content"
+        inert={mobileOpen}
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-text-on-accent"
       >
         Skip to content
       </a>
 
-      <Navbar />
+      <Navbar mobileOpen={mobileOpen} onMobileOpenChange={setMobileOpen} />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      <main id="main-content" tabIndex={-1} inert={mobileOpen} className="flex-1 outline-none">
         {children}
       </main>
 
-      <Footer />
-      <WhatsAppFloat />
+      <Footer inert={mobileOpen} />
+      <WhatsAppFloat inert={mobileOpen} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useSiteSettings } from '../../hooks/usePublicApi';
 import { clientEnv } from '../../lib/env';
 import { whatsappLink } from '../../lib/links';
 
-export function WhatsAppFloat() {
+export function WhatsAppFloat({ inert = false }: { inert?: boolean }) {
   const { pathname } = useLocation();
   const { data: settings } = useSiteSettings();
 
@@ -29,8 +29,9 @@ export function WhatsAppFloat() {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      inert={inert}
       aria-label="Chat on WhatsApp"
-      className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-3 text-sm font-semibold text-text-on-accent shadow-xl hover:bg-accent-hover transition-colors"
+      className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:right-5 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-3 text-sm font-semibold text-text-on-accent shadow-xl hover:bg-accent-hover transition-colors"
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
       <span className="hidden sm:inline">WhatsApp</span>

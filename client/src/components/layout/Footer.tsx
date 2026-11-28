@@ -18,7 +18,7 @@ const FOOTER_LINKS = [
   { to: '/privacy', label: 'Privacy Notice' },
 ] as const;
 
-export function Footer() {
+export function Footer({ inert = false }: { inert?: boolean }) {
   const { data: settings, isLoading, isError, refetch } = useSiteSettings();
   const isSlowLoading = useDelayedLoading(isLoading);
 
@@ -32,7 +32,10 @@ export function Footer() {
       : null;
 
   return (
-    <footer className="border-t border-border bg-surface py-12">
+    <footer
+      inert={inert}
+      className="border-t border-border bg-surface pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
+    >
       <Container className="grid gap-8 md:grid-cols-3">
         <div className="space-y-3">
           <Logo />

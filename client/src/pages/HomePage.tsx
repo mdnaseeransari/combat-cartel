@@ -1,15 +1,25 @@
-import { PlaceholderPage } from './PlaceholderPage';
+import { AboutStripSection } from '../components/home/AboutStripSection';
+import { ClassesCarouselSection } from '../components/home/ClassesCarouselSection';
+import { CtaBandSection } from '../components/home/CtaBandSection';
+import { HeroSection } from '../components/home/HeroSection';
+import { PricingPreviewSection } from '../components/home/PricingPreviewSection';
+import { WhyChooseUsSection } from '../components/home/WhyChooseUsSection';
+import { Seo } from '../components/Seo';
 
 export function HomePage() {
   return (
-    <PlaceholderPage
-      eyebrow="Combat Cartel"
-      title="Train Without Compromise"
-      highlightWord="Compromise"
-      seoTitle="Combat Cartel | MMA & Fighting Gym"
-      seoDescription="[PLACEHOLDER] Combat Cartel MMA and combat sports training gym."
-      canonicalPath="/"
-      summary="[PLACEHOLDER] Home page scaffold ready. Hero, highlights, classes preview, pricing, and trial booking sections will be built in the next tasks."
-    />
+    <>
+      <Seo
+        title="Combat Cartel | MMA & Fighting Gym"
+        description="[PLACEHOLDER] Combat Cartel MMA, Boxing, Muay Thai, Wrestling, and Conditioning training gym."
+        canonicalPath="/"
+      />
+      <HeroSection />
+      <AboutStripSection />
+      <ClassesCarouselSection />
+      <WhyChooseUsSection />
+      <PricingPreviewSection />
+      <CtaBandSection />
+    </>
   );
 }

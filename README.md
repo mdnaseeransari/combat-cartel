@@ -76,6 +76,7 @@ npm --prefix server run db:create-admin
 - `npm --prefix server run build` runs `prisma generate && tsc`, so clean checkouts (including Render builds) regenerate `server/src/generated/prisma` automatically.
 - **Database Pool & TLS:** `server/src/lib/dbConfig.ts` enforces a pool size of `5`, `5000ms` connect timeout, and `30000ms` idle timeout (plus URL query defaults). With `DATABASE_SSL=auto` (default), TLS is disabled for `localhost`/`127.0.0.1` and enabled with certificate verification (`DATABASE_SSL_REJECT_UNAUTHORIZED=true`) in production/remote environments.
 - **Admin-Editable Content (upcoming tasks):** `SiteSetting` (gym name, tagline, hero/about copy, phone, WhatsApp digits, email, address, map embed URL, social links, opening hours, stats, hero image), `Highlight`, `ClassType`, `Trainer`, `ScheduleSlot`, `PricingPlan`, `GalleryImage`, `GearItem`, plus status/retention management for `TrialBooking` and `Enquiry`.
+- **Logo Image Switching:** Currently `client/src/components/Logo.tsx` renders the `"COMBAT CARTEL"` text wordmark (`LOGO_IMAGE_PATH = null`). To switch to an image logo later, add a transparent PNG or SVG file (for example `client/public/logo.png` or `client/public/logo.svg`) and update the single `LOGO_IMAGE_PATH` constant in `client/src/components/Logo.tsx` to `'/logo.png'` (or `'/logo.svg'`).
 
 ### 5. Run Client and Server (Two Terminals)
 

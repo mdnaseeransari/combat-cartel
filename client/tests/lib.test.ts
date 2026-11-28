@@ -111,3 +111,73 @@ describe('API error mapper & SafeImage URL helper', () => {
     expect(schedule.days[0]?.slots[0]?.trainer).toBeNull();
   });
 });
+
+import {
+  filterScheduleByClass,
+  formatTime12h,
+  getKolkataDayOfWeek,
+  isTodayInKolkata,
+} from '../src/lib/schedule';
+
+describe('schedule helpers', () => {
+  it('formats HH:mm 24-hour times to 12-hour AM/PM', () => {
+    expect(formatTime12h('00:00')).toBe('12:00 AM');
+    expect(formatTime12h('06:30')).toBe('6:30 AM');
+    expect(formatTime12h('12:00')).toBe('12:00 PM');
+    expect(formatTime12h('19:45')).toBe('7:45 PM');
+  });
+
+  it('computes today in Asia/Kolkata regardless of UTC date boundary', () => {
+    // 2026-11-28T20:00:00Z is 2026-11-29 01:30 AM IST (Sunday = 0)
+    const utcSaturdayNightIstSundayMorning = new Date('2026-11-28T20:00:00.000Z');
+    expect(getKolkataDayOfWeek(utcSaturdayNightIstSundayMorning)).toBe(0);
+    expect(isTodayInKolkata(0, utcSaturdayNightIstSundayMorning)).toBe(true);
+    expect(isTodayInKolkata(6, utcSaturdayNightIstSundayMorning)).toBe(false);
+  });
+
+  it('filters schedule days by selected class id and omits empty days', () => {
+    const days = [
+      {
+        dayOfWeek: 1,
+        dayName: 'Monday',
+        slots: [
+          {
+            id: 's1',
+            startTime: '06:30',
+            endTime: '07:30',
+            classType: { id: 'c_mma', name: 'MMA', slug: 'mma' },
+            trainer: null,
+          },
+          {
+            id: 's2',
+            startTime: '18:30',
+            endTime: '19:30',
+            classType: { id: 'c_box', name: 'Boxing', slug: 'boxing' },
+            trainer: null,
+          },
+        ],
+      },
+      {
+        dayOfWeek: 2,
+        dayName: 'Tuesday',
+        slots: [
+          {
+            id: 's3',
+            startTime: '18:30',
+            endTime: '19:30',
+            classType: { id: 'c_box', name: 'Boxing', slug: 'boxing' },
+            trainer: null,
+          },
+        ],
+      },
+    ];
+
+    const all = filterScheduleByClass(days, null);
+    expect(all).toHaveLength(2);
+
+    const onlyMma = filterScheduleByClass(days, 'c_mma');
+    expect(onlyMma).toHaveLength(1);
+    expect(onlyMma[0]?.slots).toHaveLength(1);
+    expect(onlyMma[0]?.slots[0]?.id).toBe('s1');
+  });
+});
