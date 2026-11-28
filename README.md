@@ -45,7 +45,7 @@ CREATE DATABASE combat_cartel_dev;
 Copy the example environment files and fill in local development values (never commit `.env` files):
 
 - `client/.env.example` → `client/.env`
-- `server/.env.example` → `server/.env`
+- `server/.env.example` → `server/.env` (requires `HASH_PEPPER`, at least 32 characters; generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
 
 ### 3. Install Dependencies
 

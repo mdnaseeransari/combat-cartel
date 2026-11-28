@@ -8,6 +8,7 @@ vi.hoisted(() => {
   process.env['CLIENT_ORIGIN'] = 'http://localhost:5173';
   process.env['ALLOWED_HOSTS'] = '127.0.0.1,localhost:4000';
   process.env['TRUST_PROXY_HOPS'] = '0';
+  process.env['HASH_PEPPER'] = 'test-only-fake-hash-pepper-0000000000000000';
 });
 
 import { createApp, type AppDatabase } from '../src/app';
@@ -141,6 +142,21 @@ function createMockDb(options: MockDbOptions = {}) {
           },
         ];
       }),
+    },
+    adminUser: {
+      findUnique: vi.fn(async () => null),
+      update: vi.fn(async () => ({ id: 'adm_1' })),
+    },
+    adminSession: {
+      findUnique: vi.fn(async () => null),
+      create: vi.fn(async () => ({ id: 'sess_1' })),
+      updateMany: vi.fn(async () => ({ count: 0 })),
+      deleteMany: vi.fn(async () => ({ count: 0 })),
+    },
+    loginThrottle: {
+      findMany: vi.fn(async () => []),
+      upsert: vi.fn(async () => ({ id: 'thr_1' })),
+      deleteMany: vi.fn(async () => ({ count: 0 })),
     },
     $transaction: vi.fn(async (fn) => {
       if (options.throwOnDb) {

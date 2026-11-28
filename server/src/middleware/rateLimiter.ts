@@ -1,5 +1,7 @@
 import rateLimit from 'express-rate-limit';
 import {
+  ADMIN_LOGIN_RATE_LIMIT_MAX,
+  ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS,
   FORM_RATE_LIMIT_MAX,
   FORM_RATE_LIMIT_WINDOW_MS,
   HEALTH_RATE_LIMIT_MAX,
@@ -33,6 +35,16 @@ export function createFormRateLimiter() {
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { error: 'Too many submissions from this network. Please try again later.' },
+  });
+}
+
+export function createAdminLoginRateLimiter() {
+  return rateLimit({
+    windowMs: ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS,
+    limit: ADMIN_LOGIN_RATE_LIMIT_MAX,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many attempts. Try again later.' },
   });
 }
 

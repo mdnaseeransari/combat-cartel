@@ -28,3 +28,26 @@ export const FORM_RATE_LIMIT_MAX = 5;
 
 export const HEALTH_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 export const HEALTH_RATE_LIMIT_MAX = 60;
+
+export const ADMIN_EMAIL_MAX_LENGTH = 254;
+export const ADMIN_PASSWORD_MIN_LENGTH = 12;
+export const ADMIN_PASSWORD_MAX_LENGTH = 200;
+
+export const ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+export const ADMIN_LOGIN_RATE_LIMIT_MAX = 10;
+
+export const THROTTLE_PAIR_THRESHOLD = 5;
+export const THROTTLE_IP_THRESHOLD = 15;
+export const THROTTLE_ACCOUNT_THRESHOLD = 30;
+export const THROTTLE_BASE_LOCK_MS = 30 * 1000;
+export const THROTTLE_MAX_LOCK_MS = 15 * 60 * 1000;
+export const THROTTLE_STALE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export const SESSION_LAST_SEEN_TOUCH_MS = 60 * 1000;
+export const SESSION_USER_AGENT_MAX_LENGTH = 200;
+
+export const ADMIN_CSRF_HEADER = 'x-requested-with';
+export const ADMIN_CSRF_VALUE = 'cc-admin';
+
+export const ADMIN_COOKIE_NAME_DEV = 'cc_admin';
+export const ADMIN_COOKIE_NAME_PROD = '__Host-cc_admin';

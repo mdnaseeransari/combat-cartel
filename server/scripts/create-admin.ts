@@ -6,20 +6,7 @@ import { Pool } from 'pg';
 import { z } from 'zod';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { assertSafeDbTarget, buildPgPoolConfig, getDbPoolOptionsFromEnv } from '../src/lib/dbConfig';
-
-const BCRYPT_COST = 12;
-
-const COMMON_PASSWORDS = new Set([
-  'password1234',
-  '123456789012',
-  'qwerty123456',
-  'admin1234567',
-  'combatcartel',
-  'letmein12345',
-  'welcome12345',
-  'password123!',
-  'changeme1234',
-]);
+import { assertValidPassword, BCRYPT_COST } from '../src/lib/passwordPolicy';
 
 const emailSchema = z.string().trim().toLowerCase().email('Invalid email address').max(254);
 
@@ -95,21 +82,6 @@ function promptHidden(question: string): Promise<string> {
   });
 }
 
-function validatePassword(password: string, normalizedEmail: string): void {
-  if (password.length < 12) {
-    throw new Error('Password must be at least 12 characters long');
-  }
-  if (password.length > 128) {
-    throw new Error('Password must be 128 characters or fewer');
-  }
-  if (password.toLowerCase() === normalizedEmail) {
-    throw new Error('Password must not match the email address');
-  }
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) {
-    throw new Error('Password is too common; choose a stronger passphrase');
-  }
-}
-
 async function main() {
   if (!process.stdin.isTTY) {
     throw new Error('Interactive TTY is required to run create-admin safely');
@@ -126,7 +98,7 @@ async function main() {
   const email = parsedEmail.data;
 
   const password = await promptHidden('Password (min 12 chars): ');
-  validatePassword(password, email);
+  assertValidPassword(password, email);
 
   const confirmPassword = await promptHidden('Confirm password: ');
   if (password !== confirmPassword) {

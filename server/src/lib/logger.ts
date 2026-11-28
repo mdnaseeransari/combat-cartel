@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import pino from 'pino';
 import pinoHttp from 'pino-http';
 import { env } from '../config/env';
+import { hashIpPrefix } from './authCrypto';
 
 export const logger = pino({
   level: env.NODE_ENV === 'production' ? 'info' : 'debug',
@@ -16,6 +17,8 @@ export const logger = pino({
     censor: '[REDACTED]',
   },
 });
+
+export type AppLogger = pino.Logger;
 
 const SAFE_REQUEST_ID_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -36,26 +39,30 @@ export function maskPhone(phone: string): string {
   return `${'*'.repeat(digits.length - visibleCount)}${digits.slice(-visibleCount)}`;
 }
 
-export const httpLogger = pinoHttp<IncomingMessage, ServerResponse>({
-  logger,
-  genReqId: (req, res) => {
-    const reqId = resolveRequestId(req);
-    res.setHeader('X-Request-Id', reqId);
-    return reqId;
-  },
-  serializers: {
-    req(req) {
-      return {
-        id: req.id,
-        method: req.method,
-        url: req.url,
-        remoteAddress: req.remoteAddress,
-      };
+export function createHttpLogger(targetLogger: pino.Logger = logger) {
+  return pinoHttp<IncomingMessage, ServerResponse>({
+    logger: targetLogger,
+    genReqId: (req, res) => {
+      const reqId = resolveRequestId(req);
+      res.setHeader('X-Request-Id', reqId);
+      return reqId;
     },
-    res(res) {
-      return {
-        statusCode: res.statusCode,
-      };
+    serializers: {
+      req(req) {
+        return {
+          id: req.id,
+          method: req.method,
+          url: req.url,
+          ipHash: req.remoteAddress ? hashIpPrefix(req.remoteAddress, env.HASH_PEPPER) : undefined,
+        };
+      },
+      res(res) {
+        return {
+          statusCode: res.statusCode,
+        };
+      },
     },
-  },
-});
+  });
+}
+
+export const httpLogger = createHttpLogger();

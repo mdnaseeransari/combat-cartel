@@ -85,6 +85,10 @@ const rawEnvSchema = z
     CLIENT_ORIGIN: clientOriginSchema,
     ALLOWED_HOSTS: allowedHostsSchema,
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    HASH_PEPPER: z
+      .string({ message: 'HASH_PEPPER is required' })
+      .trim()
+      .min(32, 'HASH_PEPPER must be at least 32 characters'),
     ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
     ADMIN_SESSION_ABSOLUTE_HOURS: z.coerce.number().int().min(1).max(168).default(8),
     TURNSTILE_SECRET_KEY: optionalNonEmptyString,
