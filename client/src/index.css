@@ -1,1 +1,64 @@
+@import "@fontsource/bebas-neue/400.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
 @import "tailwindcss";
+
+/*
+ * WCAG 2.1 AA Contrast Verification (Placeholder Theme Tokens):
+ * - #FFFFFF (text) on #0F0A1F (bg):           19.38:1 (AA & AAA pass)
+ * - #FFFFFF (text) on #1A1230 (surface):      17.90:1 (AA & AAA pass)
+ * - #C8C0DC (text-muted) on #0F0A1F (bg):     11.10:1 (AA & AAA pass)
+ * - #C8C0DC (text-muted) on #1A1230 (surface):10.25:1 (AA & AAA pass)
+ * - #A875E8 (primary) on #0F0A1F (bg):         5.88:1 (AA pass)
+ * - #A875E8 (primary) on #1A1230 (surface):    5.43:1 (AA pass)
+ * - #F27420 (accent label) on #0F0A1F (bg):    6.73:1 (AA pass)
+ * - #F27420 (accent label) on #1A1230:         6.22:1 (AA pass)
+ * - #FFFFFF on #F27420 (accent):               2.88:1 (FAILS AA) -> therefore NOT used.
+ * - #0F0A1F (text-on-accent) on #F27420:       6.73:1 (AA pass) -> used on orange buttons & WhatsApp CTA.
+ */
+
+@theme {
+  --color-bg: #0f0a1f;
+  --color-surface: #1a1230;
+  --color-surface-elevated: #241a42;
+  --color-primary: #a875e8;
+  --color-accent: #f27420;
+  --color-accent-hover: #ff8838;
+  --color-text: #ffffff;
+  --color-text-muted: #c8c0dc;
+  --color-text-on-accent: #0f0a1f;
+  --color-border: rgba(168, 117, 232, 0.24);
+
+  --font-display: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
