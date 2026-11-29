@@ -138,6 +138,11 @@ export const apiErrorPayloadSchema = z.object({
   fields: z.record(z.string(), z.string()).optional(),
 });
 
+export const publicSubmissionResponseSchema = z.object({
+  ok: z.literal(true),
+  message: z.string(),
+});
+
 export type PublicSiteSettings = z.infer<typeof publicSettingsSchema>;
 export type PublicHighlight = z.infer<typeof publicHighlightSchema>;
 export type PublicClass = z.infer<typeof publicClassSchema>;
@@ -146,3 +151,4 @@ export type PublicScheduleDay = z.infer<typeof publicScheduleDaySchema>;
 export type PublicPricingPlan = z.infer<typeof publicPricingPlanSchema>;
 export type PublicGalleryImage = z.infer<typeof publicGalleryImageSchema>;
 export type PublicGearItem = z.infer<typeof publicGearItemSchema>;
+export type PublicSubmissionResponse = z.infer<typeof publicSubmissionResponseSchema>;

@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { mapApiError } from '../src/lib/api';
-import { formatInr, telLink, transformCloudinaryUrl, whatsappLink } from '../src/lib/links';
+import { filterKnownFieldErrors, mapApiError } from '../src/lib/api';
+import {
+  addDaysToYmd,
+  enquirySchema,
+  getIstDateBounds,
+  normalizeIndianPhone,
+  toEnquiryPayload,
+  toTrialBookingPayload,
+  trialBookingSchema,
+} from '../src/lib/formSchemas';
+import {
+  formatInr,
+  isValidEmailAddress,
+  isValidMapEmbedUrl,
+  mailtoLink,
+  telLink,
+  transformCloudinaryUrl,
+  whatsappLink,
+} from '../src/lib/links';
 import {
   publicClassesResponseSchema,
   publicScheduleResponseSchema,
@@ -33,14 +50,39 @@ describe('links & currency helpers', () => {
 });
 
 describe('API error mapper & SafeImage URL helper', () => {
-  it('maps HTTP statuses and network errors to friendly messages', () => {
+  it('maps HTTP statuses and only exposes allowlisted safe 400 messages', () => {
     expect(mapApiError(null)).toContain('connect');
-    expect(mapApiError(400, 'Invalid phone number')).toBe('Invalid phone number');
+    expect(mapApiError(400, 'Verification failed. Please try again.')).toBe(
+      'Verification failed. Please try again.',
+    );
+    expect(mapApiError(400, 'Selected class is not available.')).toBe(
+      'Selected class is not available.',
+    );
+    expect(mapApiError(400, 'Validation failed')).toContain('highlighted fields');
+    expect(mapApiError(400, 'Unexpected raw database error')).toBe(
+      'Please check your entered details and try again.',
+    );
     expect(mapApiError(400)).toContain('details');
     expect(mapApiError(403)).toContain('verified');
     expect(mapApiError(429)).toContain('Too many attempts');
     expect(mapApiError(503)).toContain('waking up');
     expect(mapApiError(500)).toContain('Something went wrong');
+  });
+
+  it('filters 400 field errors to known fields and ignores unknown keys', () => {
+    const filtered = filterKnownFieldErrors(
+      {
+        name: 'Name is required',
+        phone: 'Invalid mobile number',
+        website: 'Should not surface honeypot errors',
+        unexpectedKey: 'Raw server key',
+      },
+      ['name', 'phone', 'email'] as const,
+    );
+    expect(filtered).toEqual({
+      name: 'Name is required',
+      phone: 'Invalid mobile number',
+    });
   });
 
   it('transforms res.cloudinary.com URLs only and leaves placeholders untouched', () => {
@@ -179,5 +221,128 @@ describe('schedule helpers', () => {
     expect(onlyMma).toHaveLength(1);
     expect(onlyMma[0]?.slots).toHaveLength(1);
     expect(onlyMma[0]?.slots[0]?.id).toBe('s1');
+  });
+});
+
+describe('map embed URL & email validation helpers', () => {
+  it('accepts valid https www.google.com/maps/embed URLs', () => {
+    expect(
+      isValidMapEmbedUrl('https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888.0!2d77.6!3d12.9'),
+    ).toBe(true);
+    expect(
+      isValidMapEmbedUrl('https://www.google.com/maps/embed/v1/place?key=test&q=Combat+Cartel'),
+    ).toBe(true);
+  });
+
+  it('rejects non-https, wrong host, lookalike host, credentials, wrong path, or oversized map URLs', () => {
+    expect(isValidMapEmbedUrl('http://www.google.com/maps/embed?pb=1')).toBe(false);
+    expect(isValidMapEmbedUrl('javascript:alert(1)')).toBe(false);
+    expect(isValidMapEmbedUrl('https://maps.google.com/maps/embed?pb=1')).toBe(false);
+    expect(isValidMapEmbedUrl('https://www.google.com.evil.example/maps/embed?pb=1')).toBe(false);
+    expect(isValidMapEmbedUrl('https://www.google.com/maps/search?q=gym')).toBe(false);
+    expect(isValidMapEmbedUrl('https://user:pass@www.google.com/maps/embed?pb=1')).toBe(false);
+    expect(isValidMapEmbedUrl('https://www.google.com:8443/maps/embed?pb=1')).toBe(false);
+    expect(isValidMapEmbedUrl(`https://www.google.com/maps/embed?pb=${'a'.repeat(2000)}`)).toBe(false);
+    expect(isValidMapEmbedUrl(null)).toBe(false);
+  });
+
+  it('validates email addresses before building mailto links', () => {
+    expect(isValidEmailAddress('coach@combatcartel.example')).toBe(true);
+    expect(mailtoLink('  coach@combatcartel.example  ')).toBe('mailto:coach@combatcartel.example');
+    expect(mailtoLink('not-an-email')).toBeNull();
+    expect(mailtoLink('user@example.com?subject=inject')).toBeNull();
+    expect(mailtoLink(null)).toBeNull();
+    expect(mailtoLink('')).toBeNull();
+  });
+});
+
+describe('public form schemas & IST booking helpers', () => {
+  it('normalizes valid 10-digit Indian mobile numbers and rejects invalid ones', () => {
+    expect(normalizeIndianPhone('9876543210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('+91 98765-43210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('09876543210')).toBe('+919876543210');
+    expect(normalizeIndianPhone('5876543210')).toBeNull();
+    expect(normalizeIndianPhone('12345')).toBeNull();
+  });
+
+  it('computes 60-day trial date bounds using Asia/Kolkata', () => {
+    // 2026-11-28T20:00:00Z = 2026-11-29 01:30 IST
+    const { minDate, maxDate } = getIstDateBounds(new Date('2026-11-28T20:00:00.000Z'));
+    expect(minDate).toBe('2026-11-29');
+    expect(maxDate).toBe(addDaysToYmd('2026-11-29', 60));
+  });
+
+  it('validates trial booking form values and omits blank optional fields from payload', () => {
+    const valid = trialBookingSchema.safeParse({
+      name: '  Aarav   Sharma  ',
+      phone: '98765 43210',
+      email: '',
+      classTypeId: 'cls_mma',
+      preferredDate: '',
+      message: '  First session  ',
+      consent: true,
+      website: '',
+      turnstileToken: 'test-token',
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(toTrialBookingPayload(valid.data)).toEqual({
+        name: 'Aarav Sharma',
+        phone: '+919876543210',
+        classTypeId: 'cls_mma',
+        message: 'First session',
+        consent: true,
+        website: '',
+        turnstileToken: 'test-token',
+      });
+    }
+
+    const outOfRangeDate = trialBookingSchema.safeParse({
+      name: 'Aarav Sharma',
+      phone: '9876543210',
+      email: '',
+      classTypeId: '',
+      preferredDate: '2099-01-01',
+      message: '',
+      consent: true,
+      website: '',
+      turnstileToken: 'test-token',
+    });
+    expect(outOfRangeDate.success).toBe(false);
+  });
+
+  it('validates enquiry form message minimum/maximum lengths and consent requirement', () => {
+    const tooShort = enquirySchema.safeParse({
+      name: 'Meera Nair',
+      phone: '9876543210',
+      email: 'MEERA@example.com',
+      message: 'Too short',
+      consent: true,
+      website: '',
+      turnstileToken: 'test-token',
+    });
+    expect(tooShort.success).toBe(false);
+
+    const valid = enquirySchema.safeParse({
+      name: 'Meera Nair',
+      phone: '9876543210',
+      email: 'MEERA@example.com',
+      message: '  Looking for beginner Muay Thai timings in the evening.  ',
+      consent: true,
+      website: '',
+      turnstileToken: 'test-token',
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(toEnquiryPayload(valid.data)).toEqual({
+        name: 'Meera Nair',
+        phone: '+919876543210',
+        email: 'meera@example.com',
+        message: 'Looking for beginner Muay Thai timings in the evening.',
+        consent: true,
+        website: '',
+        turnstileToken: 'test-token',
+      });
+    }
   });
 });

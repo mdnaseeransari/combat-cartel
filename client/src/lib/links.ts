@@ -1,5 +1,20 @@
+import { z } from 'zod';
+
 const WHATSAPP_DIGITS_REGEX = /^\d{10,15}$/;
 const TEL_REGEX = /^\+?\d{7,15}$/;
+const SAFE_EMAIL_CHARS_REGEX = /^[^\s/?#<>]+@[^\s/?#<>]+$/;
+const STRICT_EMAIL_SCHEMA = z.email().max(254);
+const MAX_MAP_EMBED_URL_LENGTH = 2000;
+
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function whatsappLink(digitsOnly: string, message?: string): string | null {
   const normalized = digitsOnly.trim();
@@ -21,6 +36,65 @@ export function telLink(phone: string): string | null {
     return null;
   }
   return `tel:${compact}`;
+}
+
+export function isValidEmailAddress(email: string | null | undefined): boolean {
+  if (typeof email !== 'string') {
+    return false;
+  }
+  const trimmed = email.trim();
+  if (trimmed.length === 0 || trimmed.length > 254) {
+    return false;
+  }
+  if (hasControlChars(trimmed) || !SAFE_EMAIL_CHARS_REGEX.test(trimmed)) {
+    return false;
+  }
+  return STRICT_EMAIL_SCHEMA.safeParse(trimmed).success;
+}
+
+export function mailtoLink(email: string | null | undefined): string | null {
+  if (!isValidEmailAddress(email)) {
+    return null;
+  }
+  return `mailto:${(email as string).trim()}`;
+}
+
+export function isValidMapEmbedUrl(rawUrl: string | null | undefined): boolean {
+  if (typeof rawUrl !== 'string') {
+    return false;
+  }
+  const trimmed = rawUrl.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_MAP_EMBED_URL_LENGTH) {
+    return false;
+  }
+  if (hasControlChars(trimmed)) {
+    return false;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return false;
+  }
+  if (parsed.username !== '' || parsed.password !== '') {
+    return false;
+  }
+  if (parsed.hostname.toLowerCase() !== 'www.google.com') {
+    return false;
+  }
+  if (parsed.port !== '') {
+    return false;
+  }
+  if (!parsed.pathname.startsWith('/maps/embed')) {
+    return false;
+  }
+
+  return true;
 }
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {

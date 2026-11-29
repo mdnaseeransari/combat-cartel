@@ -1,4 +1,5 @@
 import type { ZodType } from 'zod';
+import type { EnquiryPayload, TrialBookingPayload } from './formSchemas';
 import {
   apiErrorPayloadSchema,
   publicClassesResponseSchema,
@@ -8,6 +9,7 @@ import {
   publicPricingResponseSchema,
   publicScheduleResponseSchema,
   publicSettingsSchema,
+  publicSubmissionResponseSchema,
   publicTrainersResponseSchema,
   type PublicClass,
   type PublicGalleryImage,
@@ -16,8 +18,15 @@ import {
   type PublicPricingPlan,
   type PublicScheduleDay,
   type PublicSiteSettings,
+  type PublicSubmissionResponse,
   type PublicTrainer,
 } from './schemas';
+
+const SAFE_PUBLIC_400_MESSAGES: Record<string, string> = {
+  'Validation failed': 'Please check the highlighted fields and try again.',
+  'Verification failed. Please try again.': 'Verification failed. Please try again.',
+  'Selected class is not available.': 'Selected class is not available.',
+};
 
 export class ApiError extends Error {
   readonly status: number | null;
@@ -36,9 +45,14 @@ export function mapApiError(status: number | null, serverMessage?: string): stri
     return 'Unable to connect right now. Please check your connection and try again.';
   }
   if (status === 400) {
-    return serverMessage && serverMessage.trim().length > 0
-      ? serverMessage
-      : 'Please check your entered details and try again.';
+    const trimmed = serverMessage?.trim() ?? '';
+    if (Object.hasOwn(SAFE_PUBLIC_400_MESSAGES, trimmed)) {
+      const safe = SAFE_PUBLIC_400_MESSAGES[trimmed];
+      if (safe) {
+        return safe;
+      }
+    }
+    return 'Please check your entered details and try again.';
   }
   if (status === 403) {
     return 'This request could not be verified. Please refresh the page and try again.';
@@ -52,9 +66,31 @@ export function mapApiError(status: number | null, serverMessage?: string): stri
   if (status >= 500) {
     return 'Something went wrong on our side. Please try again shortly.';
   }
-  return serverMessage && serverMessage.trim().length > 0
-    ? serverMessage
-    : 'Request failed. Please try again.';
+  return 'Request failed. Please try again.';
+}
+
+export function filterKnownFieldErrors<TField extends string>(
+  fields: Record<string, string> | undefined,
+  allowedFields: readonly TField[],
+): Partial<Record<TField, string>> {
+  if (!fields) {
+    return {};
+  }
+
+  const allowedSet = new Set<string>(allowedFields);
+  const result: Partial<Record<TField, string>> = {};
+
+  for (const [key, value] of Object.entries(fields)) {
+    if (!allowedSet.has(key) || typeof value !== 'string') {
+      continue;
+    }
+    const clean = value.trim().slice(0, 200);
+    if (clean.length > 0) {
+      result[key as TField] = clean;
+    }
+  }
+
+  return result;
 }
 
 export interface ApiFetchOptions<T> extends Omit<RequestInit, 'credentials'> {
@@ -166,4 +202,22 @@ export async function fetchPublicGear(): Promise<PublicGearItem[]> {
     schema: publicGearResponseSchema,
   });
   return data.items;
+}
+
+export function submitTrialBooking(
+  payload: TrialBookingPayload,
+): Promise<PublicSubmissionResponse> {
+  return apiFetch('/api/public/trial-bookings', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    schema: publicSubmissionResponseSchema,
+  });
+}
+
+export function submitEnquiry(payload: EnquiryPayload): Promise<PublicSubmissionResponse> {
+  return apiFetch('/api/public/enquiries', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    schema: publicSubmissionResponseSchema,
+  });
 }

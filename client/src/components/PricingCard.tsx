@@ -6,9 +6,10 @@ import { Card } from './ui/Card';
 
 interface PricingCardProps {
   plan: PublicPricingPlan;
+  whatsappHref?: string | null;
 }
 
-export function PricingCard({ plan }: PricingCardProps) {
+export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
   return (
     <Card
       className={`flex h-full flex-col justify-between gap-6 ${
@@ -48,9 +49,16 @@ export function PricingCard({ plan }: PricingCardProps) {
         </ul>
       </div>
 
-      <Button to="/trial" variant={plan.isHighlighted ? 'primary' : 'secondary'} className="w-full">
-        Book a free trial
-      </Button>
+      <div className="space-y-2.5">
+        <Button to="/trial" variant={plan.isHighlighted ? 'primary' : 'secondary'} className="w-full">
+          Book a free trial
+        </Button>
+        {whatsappHref ? (
+          <Button href={whatsappHref} external variant="secondary" className="w-full">
+            Enquire on WhatsApp
+          </Button>
+        ) : null}
+      </div>
     </Card>
   );
 }
