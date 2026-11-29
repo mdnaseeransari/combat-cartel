@@ -1,3 +1,5 @@
+import { resolveSiteOrigin } from '../lib/seo';
+
 interface SeoProps {
   title: string;
   description: string;
@@ -7,10 +9,9 @@ interface SeoProps {
 
 export function Seo({ title, description, canonicalPath, noIndex = false }: SeoProps) {
   const fullTitle = title.includes('Combat Cartel') ? title : `${title} | Combat Cartel`;
+  const siteOrigin = resolveSiteOrigin();
   const canonicalUrl =
-    canonicalPath && typeof window !== 'undefined'
-      ? `${window.location.origin}${canonicalPath}`
-      : undefined;
+    canonicalPath && siteOrigin ? `${siteOrigin}${canonicalPath}` : undefined;
 
   return (
     <>
@@ -19,6 +20,11 @@ export function Seo({ title, description, canonicalPath, noIndex = false }: SeoP
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content="website" />
+      <meta property="og:locale" content="en_IN" />
+      {canonicalUrl ? <meta property="og:url" content={canonicalUrl} /> : null}
+      <meta name="twitter:card" content="summary" />
+      <meta name="twitter:title" content={fullTitle} />
+      <meta name="twitter:description" content={description} />
       {canonicalUrl ? <link rel="canonical" href={canonicalUrl} /> : null}
       {noIndex ? <meta name="robots" content="noindex,nofollow" /> : null}
     </>

@@ -132,3 +132,30 @@ export function transformCloudinaryUrl(src: string, width: number): string {
 
   return `${prefix}f_auto,q_auto,w_${safeWidth},c_limit/${rest}`;
 }
+
+export function buildCloudinarySrcSet(
+  src: string,
+  widths: readonly number[] = [320, 640, 960, 1280],
+): string | undefined {
+  const trimmed = src.trim();
+  if (!trimmed.startsWith('https://res.cloudinary.com/')) {
+    return undefined;
+  }
+  const marker = '/image/upload/';
+  const idx = trimmed.indexOf(marker);
+  if (idx === -1) {
+    return undefined;
+  }
+  const rest = trimmed.slice(idx + marker.length);
+  if (rest.startsWith('f_auto,')) {
+    return undefined;
+  }
+
+  const entries = widths
+    .map((w) => Math.max(100, Math.min(2000, Math.round(w))))
+    .filter((w, i, arr) => arr.indexOf(w) === i)
+    .sort((a, b) => a - b)
+    .map((w) => `${transformCloudinaryUrl(trimmed, w)} ${w}w`);
+
+  return entries.length > 0 ? entries.join(', ') : undefined;
+}

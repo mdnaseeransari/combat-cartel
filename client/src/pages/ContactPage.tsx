@@ -1,6 +1,7 @@
 import { Clock, Mail, MapPin, MessageCircle, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ContactEnquiryForm } from '../components/forms/ContactEnquiryForm';
+import { JsonLd } from '../components/JsonLd';
 import { Seo } from '../components/Seo';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -9,11 +10,13 @@ import { SectionHeading } from '../components/ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../components/ui/Skeleton';
 import { useDelayedLoading, useSiteSettings } from '../hooks/usePublicApi';
 import { isValidMapEmbedUrl, mailtoLink, telLink, whatsappLink } from '../lib/links';
+import { buildStructuredDataJsonLd, resolveSiteOrigin } from '../lib/seo';
 
 export function ContactPage() {
   const settingsQuery = useSiteSettings();
   const isSlowLoading = useDelayedLoading(settingsQuery.isLoading);
   const settings = settingsQuery.data ?? null;
+  const structuredData = buildStructuredDataJsonLd(settings, resolveSiteOrigin());
 
   const phoneHref = settings ? telLink(settings.phone) : null;
   const waHref = settings
@@ -32,6 +35,7 @@ export function ContactPage() {
         description="Get in touch with Combat Cartel for memberships, schedules, gear, and general questions."
         canonicalPath="/contact"
       />
+      <JsonLd data={structuredData} />
       <Container className="py-14 space-y-12">
         <div className="space-y-4">
           <SectionHeading

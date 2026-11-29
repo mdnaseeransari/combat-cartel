@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -56,16 +56,6 @@ export function ClassesCarouselSection() {
     emblaApi?.scrollNext(prefersReducedMotion());
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      scrollPrev();
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      scrollNext();
-    }
-  };
-
   return (
     <section className="border-b border-border bg-bg py-14">
       <Container className="space-y-8">
@@ -121,9 +111,7 @@ export function ClassesCarouselSection() {
             role="region"
             aria-roledescription="carousel"
             aria-label="Training classes"
-            tabIndex={0}
-            onKeyDown={handleKeyDown}
-            className="overflow-hidden outline-none"
+            className="overflow-hidden"
             ref={emblaRef}
           >
             <div className="flex gap-5">

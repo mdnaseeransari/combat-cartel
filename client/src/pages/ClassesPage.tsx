@@ -30,7 +30,7 @@ export default function ClassesPage() {
     <>
       <Seo
         title="Classes & Schedule"
-        description="[PLACEHOLDER] Explore MMA, Boxing, Muay Thai, Grappling, and Conditioning classes and view our weekly timetable."
+        description="Explore MMA, Boxing, Muay Thai, Grappling, and Conditioning classes and view our weekly timetable."
         canonicalPath="/classes"
       />
       <Container className="py-14 space-y-14">

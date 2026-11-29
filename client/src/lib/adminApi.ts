@@ -44,6 +44,10 @@ const SAFE_PASSWORD_POLICY_MESSAGES: Record<string, string> = {
     'Password must be at least 12 characters long.',
   'Password must be 200 characters or fewer': 'Password must be 200 characters or fewer.',
   'Password must not match the email address': 'New password must not match your email address.',
+  'Password must not contain your email username':
+    'New password must not contain your email username.',
+  'Password must not contain brand terms such as "combat" or "cartel"':
+    'New password must not contain brand terms such as "combat" or "cartel".',
   'Password is too common; choose a stronger passphrase':
     'Password is too common. Choose a stronger passphrase.',
   'New password must be different from your current password':

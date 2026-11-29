@@ -1,0 +1,64 @@
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Container } from '../ui/Container';
+import { Skeleton } from '../ui/Skeleton';
+
+interface LazySectionProps {
+  children: ReactNode;
+  minHeightClass?: string;
+}
+
+function SectionFallback({ minHeightClass }: { minHeightClass: string }) {
+  return (
+    <section className="border-b border-border bg-bg py-14">
+      <Container>
+        <Skeleton className={`${minHeightClass} w-full`} label="Loading section" />
+      </Container>
+    </section>
+  );
+}
+
+export function LazySection({ children, minHeightClass = 'h-64' }: LazySectionProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(
+    () => typeof window === 'undefined' || typeof IntersectionObserver === 'undefined',
+  );
+
+  useEffect(() => {
+    if (visible) {
+      return undefined;
+    }
+
+    const node = containerRef.current;
+    if (!node) {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: '250px 0px' },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={containerRef}>
+      {visible ? (
+        <Suspense fallback={<SectionFallback minHeightClass={minHeightClass} />}>
+          {children}
+        </Suspense>
+      ) : (
+        <SectionFallback minHeightClass={minHeightClass} />
+      )}
+    </div>
+  );
+}

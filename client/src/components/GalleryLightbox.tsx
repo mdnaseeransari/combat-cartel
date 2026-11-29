@@ -18,6 +18,11 @@ export function GalleryLightbox({
 }: GalleryLightboxProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < images.length;
   const activeImage = isOpen ? images[activeIndex] : null;
@@ -38,7 +43,15 @@ export function GalleryLightbox({
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
 
+      const handleBackdropClick = (event: MouseEvent) => {
+        if (event.target === dialog) {
+          onCloseRef.current();
+        }
+      };
+      dialog.addEventListener('click', handleBackdropClick);
+
       return () => {
+        dialog.removeEventListener('click', handleBackdropClick);
         document.body.style.overflow = prevOverflow;
         if (dialog.open) {
           dialog.close();
@@ -83,11 +96,6 @@ export function GalleryLightbox({
       onCancel={(event) => {
         event.preventDefault();
         onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) {
-          onClose();
-        }
       }}
       className="m-auto max-h-[92vh] w-[min(94vw,56rem)] rounded-xl border border-border bg-surface p-4 text-text shadow-2xl backdrop:bg-black/80"
     >

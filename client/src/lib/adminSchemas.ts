@@ -52,6 +52,7 @@ export type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
 export function createChangePasswordSchema(adminEmail?: string) {
   const normalizedEmail = (adminEmail ?? '').trim().toLowerCase();
+  const localPart = normalizedEmail.split('@')[0] ?? '';
 
   return z
     .object({
@@ -72,6 +73,17 @@ export function createChangePasswordSchema(adminEmail?: string) {
         .refine(
           (val) => !normalizedEmail || val.toLowerCase() !== normalizedEmail,
           'New password must not match your email address.',
+        )
+        .refine(
+          (val) => !localPart || !val.toLowerCase().includes(localPart),
+          'New password must not contain your email username.',
+        )
+        .refine(
+          (val) => {
+            const lower = val.toLowerCase();
+            return !lower.includes('combat') && !lower.includes('cartel');
+          },
+          'New password must not contain "combat" or "cartel".',
         )
         .refine(
           (val) => !COMMON_ADMIN_PASSWORDS.has(val.toLowerCase()),

@@ -1084,4 +1084,176 @@ describe('Admin content, leads, and upload security', () => {
     expect(unconfRes.status).toBe(503);
     expect(unconfRes.body).toEqual({ error: 'Image uploads are not configured' });
   });
+
+  it('covers remaining auth/CSRF, reorder/schedule edge cases, admin headers, and response secret hygiene', async () => {
+    const { app, onCacheInvalidate } = buildApp();
+
+    // Remaining admin endpoints return 401 when unauthenticated
+    const remainingUnauth: Array<{ method: 'get' | 'post' | 'put' | 'patch' | 'delete'; path: string }> = [
+      { method: 'get', path: '/api/admin/me' },
+      { method: 'post', path: '/api/admin/logout' },
+      { method: 'post', path: '/api/admin/change-password' },
+      { method: 'get', path: `/api/admin/classes/${CUID_CLASS_1}` },
+      { method: 'put', path: `/api/admin/classes/${CUID_CLASS_1}` },
+      { method: 'delete', path: `/api/admin/classes/${CUID_CLASS_1}` },
+      { method: 'put', path: '/api/admin/classes/reorder' },
+      { method: 'put', path: '/api/admin/trainers/reorder' },
+      { method: 'put', path: '/api/admin/pricing/reorder' },
+      { method: 'put', path: '/api/admin/gallery/reorder' },
+      { method: 'put', path: '/api/admin/gear/reorder' },
+      { method: 'delete', path: `/api/admin/trial-bookings/${CUID_TRIAL_1}` },
+      { method: 'patch', path: `/api/admin/enquiries/${CUID_ENQUIRY_1}` },
+      { method: 'delete', path: `/api/admin/enquiries/${CUID_ENQUIRY_1}` },
+    ];
+    for (const r of remainingUnauth) {
+      const req = request(app)[r.method](r.path).set('Host', 'localhost:4000');
+      if (r.method !== 'get') {
+        req.set('Origin', 'http://localhost:5173').set('X-Requested-With', 'cc-admin');
+      }
+      const res = await req;
+      expect(res.status).toBe(401);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['x-robots-tag']).toBe('noindex, nofollow');
+      expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    }
+
+    const cookie = await loginCookie(app);
+
+    // Wrong CSRF header value and missing Origin return 403
+    const wrongCsrfVal = await request(app)
+      .post('/api/admin/classes')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'wrong-value')
+      .set('Cookie', cookie)
+      .send({});
+    expect(wrongCsrfVal.status).toBe(403);
+
+    const missingOrigin = await request(app)
+      .delete(`/api/admin/enquiries/${CUID_ENQUIRY_1}`)
+      .set('Host', 'localhost:4000')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie);
+    expect(missingOrigin.status).toBe(403);
+
+    // Rejects bad facebookUrl / youtubeUrl
+    const badSocial = await request(app)
+      .put('/api/admin/settings')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({
+        gymName: '[PLACEHOLDER] Combat Cartel',
+        tagline: '[PLACEHOLDER] MMA Gym',
+        heroTitle: '[PLACEHOLDER] Train Hard',
+        heroSubtitle: '[PLACEHOLDER] Subtitle',
+        aboutText: '[PLACEHOLDER] About Combat Cartel gym.',
+        phone: '+91 00000 00000',
+        whatsappNumber: '910000000000',
+        email: null,
+        address: '[PLACEHOLDER] 123 Road, Bengaluru',
+        mapEmbedUrl: null,
+        instagramUrl: null,
+        facebookUrl: 'https://evil.example.com/fb',
+        youtubeUrl: 'javascript:alert(1)',
+        openingHours: [{ day: 'Monday', open: '06:00', close: '21:30', isClosed: false }],
+        stats: [],
+        heroImageUrl: '/placeholders/hero.svg',
+        heroImagePublicId: null,
+      });
+    expect(badSocial.status).toBe(400);
+
+    // Rejects unknown keys on class create and accepts valid placeholder + Cloudinary image pairs
+    const badClassUnknownKey = await request(app)
+      .post('/api/admin/classes')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({
+        name: 'Wrestling',
+        description: 'Takedowns and mat control.',
+        imageUrl: '/placeholders/class.svg',
+        imagePublicId: null,
+        extraKey: 'nope',
+      });
+    expect(badClassUnknownKey.status).toBe(400);
+
+    const cloudGalleryRes = await request(app)
+      .post('/api/admin/gallery')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({
+        url: `https://res.cloudinary.com/${TEST_CLOUD_NAME}/image/upload/v1/${TEST_FOLDER}/matpic.webp`,
+        publicId: `${TEST_FOLDER}/matpic`,
+        caption: 'Mat session',
+      });
+    expect(cloudGalleryRes.status).toBe(201);
+    expect(onCacheInvalidate).toHaveBeenCalled();
+
+    // Reorder rejects wrong/unknown IDs and duplicate IDs
+    const unknownReorder = await request(app)
+      .put('/api/admin/highlights/reorder')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ ids: [CUID_HIGHLIGHT_1, 'cm11111111111111111111999'] });
+    expect(unknownReorder.status).toBe(400);
+
+    const dupReorder = await request(app)
+      .put('/api/admin/highlights/reorder')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ ids: [CUID_HIGHLIGHT_1, CUID_HIGHLIGHT_1] });
+    expect(dupReorder.status).toBe(400);
+
+    // Adjacent non-overlapping trainer slot and unassigned trainer slot succeed
+    const adjacentSlot = await request(app)
+      .post('/api/admin/schedule')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({
+        classTypeId: CUID_CLASS_1,
+        trainerId: CUID_TRAINER_1,
+        dayOfWeek: 1,
+        startTime: '07:30',
+        endTime: '08:30',
+        isActive: true,
+      });
+    expect(adjacentSlot.status).toBe(201);
+
+    // Updating slot into overlap returns 409
+    const updateOverlap = await request(app)
+      .put(`/api/admin/schedule/${adjacentSlot.body.item.id}`)
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ startTime: '07:00', endTime: '08:00' });
+    expect(updateOverlap.status).toBe(409);
+
+    // Lead search > 50 chars rejected; deleting enquiry works cleanly
+    const longSearch = await request(app)
+      .get(`/api/admin/enquiries?search=${'a'.repeat(51)}`)
+      .set('Host', 'localhost:4000')
+      .set('Cookie', cookie);
+    expect(longSearch.status).toBe(400);
+
+    const deleteEnq = await request(app)
+      .delete(`/api/admin/enquiries/${CUID_ENQUIRY_1}`)
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie);
+    expect(deleteEnq.status).toBe(200);
+    expect(JSON.stringify(deleteEnq.body)).not.toContain('passwordHash');
+  });
 });

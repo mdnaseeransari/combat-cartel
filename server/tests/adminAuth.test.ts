@@ -20,6 +20,8 @@ vi.hoisted(() => {
 import { createApp, type AppDatabase } from '../src/app';
 import { hashSessionToken } from '../src/lib/authCrypto';
 import type { ImageUploader } from '../src/lib/cloudinary';
+import { COMMON_WEAK_PASSWORDS } from '../src/lib/commonPasswords';
+import { validatePasswordStrength } from '../src/lib/passwordPolicy';
 import { DUMMY_BCRYPT_HASH } from '../src/services/adminAuth.service';
 
 const stubUploader: ImageUploader = {
@@ -815,5 +817,16 @@ describe('Admin authentication & session security', () => {
     expect(logs).toContain('session_expired');
     expect(logs).not.toContain('198.51.100.88');
     expect(logs).not.toContain(rawEmail);
+  });
+
+  it('enforces expanded password policy (500+ weak list, email local part, and brand terms)', () => {
+    expect(COMMON_WEAK_PASSWORDS.length).toBeGreaterThanOrEqual(500);
+
+    const email = 'headcoach@example.com';
+    expect(validatePasswordStrength('Qwertyuiop12', email)).toContain('common');
+    expect(validatePasswordStrength('SuperStrongHeadCoach99!', email)).toContain('email username');
+    expect(validatePasswordStrength('MyCombatTraining99!', email)).toContain('brand terms');
+    expect(validatePasswordStrength('MyCartelTraining99!', email)).toContain('brand terms');
+    expect(validatePasswordStrength('Strong!Kettlebell#2027', email)).toBeNull();
   });
 });

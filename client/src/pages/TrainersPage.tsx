@@ -15,7 +15,7 @@ export default function TrainersPage() {
     <>
       <Seo
         title="Trainers"
-        description="[PLACEHOLDER] Meet the Combat Cartel coaching staff across MMA, Boxing, Muay Thai, Grappling, and Conditioning."
+        description="Meet the Combat Cartel coaching staff across MMA, Boxing, Muay Thai, Grappling, and Conditioning."
         canonicalPath="/trainers"
       />
       <Container className="py-14 space-y-10">

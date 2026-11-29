@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>__SITE_URL__/</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/about</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/classes</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/trainers</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/pricing</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/gallery</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/gear</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/contact</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/trial</loc>
+  </url>
+  <url>
+    <loc>__SITE_URL__/privacy</loc>
+  </url>
+</urlset>

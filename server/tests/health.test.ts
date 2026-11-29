@@ -152,6 +152,12 @@ describe('GET /api/health', () => {
     expect(first.status).toBe(200);
     expect(first.body).toEqual({ ok: true });
     expect(first.headers['cache-control']).toBe('no-store');
+    expect(first.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(first.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(first.headers['permissions-policy']).toContain('camera=()');
+    expect(first.headers['x-frame-options']).toBe('DENY');
+    expect(first.headers['x-content-type-options']).toBe('nosniff');
+    expect(first.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
 
     const second = await request(app).get('/api/health').set('Host', 'localhost:4000');
     expect(second.status).toBe(200);

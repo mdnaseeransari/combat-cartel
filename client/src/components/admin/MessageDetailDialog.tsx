@@ -20,6 +20,11 @@ export function MessageDetailDialog({
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -36,7 +41,15 @@ export function MessageDetailDialog({
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
 
+      const handleBackdropClick = (event: MouseEvent) => {
+        if (event.target === dialog) {
+          onCloseRef.current();
+        }
+      };
+      dialog.addEventListener('click', handleBackdropClick);
+
       return () => {
+        dialog.removeEventListener('click', handleBackdropClick);
         document.body.style.overflow = prevOverflow;
         if (dialog.open) {
           dialog.close();
@@ -62,11 +75,6 @@ export function MessageDetailDialog({
       onCancel={(event) => {
         event.preventDefault();
         onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) {
-          onClose();
-        }
       }}
       className="m-auto w-[min(92vw,34rem)] rounded-xl border border-border bg-surface p-6 text-text shadow-2xl backdrop:bg-black/80"
     >

@@ -21,7 +21,7 @@ export default function AboutPage() {
     <>
       <Seo
         title="About"
-        description="[PLACEHOLDER] Learn about Combat Cartel's coaching philosophy, training stats, and gym highlights."
+        description="Learn about Combat Cartel's coaching philosophy, training stats, and gym highlights."
         canonicalPath="/about"
       />
       <Container className="py-14 space-y-12">

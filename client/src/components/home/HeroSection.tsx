@@ -105,6 +105,7 @@ export function HeroSection() {
               alt={settings?.gymName ?? 'Combat Cartel training facility'}
               width={1200}
               height={675}
+              sizes="(max-width: 1024px) 100vw, 50vw"
               priority
               className="h-full w-full object-cover"
             />

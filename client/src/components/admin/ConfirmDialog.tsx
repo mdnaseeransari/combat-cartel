@@ -27,6 +27,13 @@ export function ConfirmDialog({
   const descId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    busyRef.current = busy;
+  }, [onClose, busy]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -43,7 +50,15 @@ export function ConfirmDialog({
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
 
+      const handleBackdropClick = (event: MouseEvent) => {
+        if (event.target === dialog && !busyRef.current) {
+          onCloseRef.current();
+        }
+      };
+      dialog.addEventListener('click', handleBackdropClick);
+
       return () => {
+        dialog.removeEventListener('click', handleBackdropClick);
         document.body.style.overflow = prevOverflow;
         if (dialog.open) {
           dialog.close();
@@ -70,11 +85,6 @@ export function ConfirmDialog({
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) {
-          onClose();
-        }
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current && !busy) {
           onClose();
         }
       }}

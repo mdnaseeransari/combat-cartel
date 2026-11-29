@@ -102,8 +102,11 @@ export function AdminChangePasswordPage({ adminEmail }: AdminChangePasswordPageP
             <p className="font-semibold uppercase tracking-wider text-text">Password Rules</p>
             <ul className="list-disc space-y-1 pl-4">
               <li>At least {ADMIN_LIMITS.PASSWORD_MIN_LENGTH} characters long.</li>
-              <li>Must not match your admin email address.</li>
-              <li>Must not be a common password and must differ from your current password.</li>
+              <li>
+                Must not match your admin email, contain your email username, or include
+                &ldquo;combat&rdquo; or &ldquo;cartel&rdquo;.
+              </li>
+              <li>Must not be a common weak password and must differ from your current password.</li>
             </ul>
           </div>
 

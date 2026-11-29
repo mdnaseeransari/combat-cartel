@@ -42,6 +42,7 @@ import {
   trialBookingSchema,
 } from '../src/lib/formSchemas';
 import {
+  buildCloudinarySrcSet,
   formatInr,
   isValidEmailAddress,
   isValidMapEmbedUrl,
@@ -50,6 +51,8 @@ import {
   transformCloudinaryUrl,
   whatsappLink,
 } from '../src/lib/links';
+import { buildStructuredDataJsonLd, safeJsonLdStringify } from '../src/lib/seo';
+import { normalizeSiteUrl, replaceSiteUrlPlaceholder } from '../scripts/siteUrlHelper.mjs';
 import {
   publicClassesResponseSchema,
   publicScheduleResponseSchema,
@@ -716,5 +719,104 @@ describe('admin content schemas, upload/reorder helpers & day mapping', () => {
       heroImagePublicId: null,
     });
     expect(invalidIframeSettings.success).toBe(false);
+  });
+});
+
+describe('SEO helpers, Cloudinary srcset, sitemap replacement & password rules', () => {
+  it('builds Cloudinary responsive srcSet and ignores non-Cloudinary URLs', () => {
+    expect(buildCloudinarySrcSet('/placeholders/hero.svg')).toBeUndefined();
+    const srcSet = buildCloudinarySrcSet(
+      'https://res.cloudinary.com/demo/image/upload/v1/combat-cartel/hero.jpg',
+    );
+    expect(srcSet).toContain('w_320,c_limit/v1/combat-cartel/hero.jpg 320w');
+    expect(srcSet).toContain('w_1280,c_limit/v1/combat-cartel/hero.jpg 1280w');
+  });
+
+  it('builds ExerciseGym JSON-LD from existing fields only and escapes < as \\u003c', () => {
+    expect(buildStructuredDataJsonLd(null, 'https://www.example.com')).toBeNull();
+
+    const ld = buildStructuredDataJsonLd(
+      {
+        gymName: 'Combat Cartel </script><script>alert(1)',
+        tagline: 'Structured MMA gym',
+        heroTitle: 'Hero',
+        heroSubtitle: 'Sub',
+        aboutText: 'About',
+        phone: '+91 98765 43210',
+        whatsappNumber: '919876543210',
+        email: null,
+        address: 'Indiranagar, Bengaluru',
+        mapEmbedUrl: null,
+        instagramUrl: 'https://www.instagram.com/combatcartel',
+        facebookUrl: 'http://insecure.example.com',
+        youtubeUrl: null,
+        openingHours: [
+          { day: 'Monday', open: '06:00', close: '21:30', isClosed: false },
+          { day: 'Sunday', open: '00:00', close: '00:00', isClosed: true },
+        ],
+        stats: [],
+        heroImageUrl: '/placeholders/hero.svg',
+      },
+      'https://www.example.com',
+    );
+
+    expect(ld).not.toBeNull();
+    expect(ld?.['@type']).toBe('ExerciseGym');
+    expect(ld?.sameAs).toEqual(['https://www.instagram.com/combatcartel']);
+    expect(ld?.openingHoursSpecification).toHaveLength(1);
+    expect(ld?.url).toBe('https://www.example.com');
+    expect(ld?.image).toBe('https://www.example.com/placeholders/hero.svg');
+
+    const serialized = safeJsonLdStringify(ld);
+    expect(serialized).not.toContain('<');
+    expect(serialized).toContain('\\u003c/script>');
+  });
+
+  it('validates HTTPS site origin and replaces __SITE_URL__ in robots/sitemap content', () => {
+    expect(normalizeSiteUrl('https://www.example.com/')).toBe('https://www.example.com');
+    expect(normalizeSiteUrl('http://www.example.com')).toBeNull();
+    expect(normalizeSiteUrl('https://user:pass@www.example.com')).toBeNull();
+    expect(normalizeSiteUrl('https://www.example.com/path')).toBeNull();
+    expect(normalizeSiteUrl('')).toBeNull();
+
+    const replaced = replaceSiteUrlPlaceholder(
+      'Sitemap: __SITE_URL__/sitemap.xml\n<loc>__SITE_URL__/classes</loc>',
+      'https://www.example.com',
+    );
+    expect(replaced).toBe(
+      'Sitemap: https://www.example.com/sitemap.xml\n<loc>https://www.example.com/classes</loc>',
+    );
+  });
+
+  it('rejects email local part and brand terms in client change-password schema', () => {
+    const schema = createChangePasswordSchema('headcoach@example.com');
+    expect(
+      schema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'MyHeadCoachPass99!',
+        confirmNewPassword: 'MyHeadCoachPass99!',
+      }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'StrongCombatPass99!',
+        confirmNewPassword: 'StrongCombatPass99!',
+      }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'StrongCartelPass99!',
+        confirmNewPassword: 'StrongCartelPass99!',
+      }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'Strong!Kettlebell#2027',
+        confirmNewPassword: 'Strong!Kettlebell#2027',
+      }).success,
+    ).toBe(true);
   });
 });
