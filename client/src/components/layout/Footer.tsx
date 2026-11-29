@@ -68,76 +68,80 @@ export function Footer({ inert = false }: { inert?: boolean }) {
         <div className="space-y-3 text-sm">
           <h2 className="font-display text-xl tracking-wider uppercase text-text">Connect</h2>
 
-          {isLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-48" label="Loading contact phone" />
-              <Skeleton className="h-4 w-60" label="Loading gym address" />
-            </div>
-          ) : (
-            <>
-              <div className="flex items-start gap-2 text-text-muted">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>{settings?.address ?? '[PLACEHOLDER] Gym address'}</span>
+          <div className="min-h-[116px] space-y-3">
+            {isLoading ? (
+              <div className="space-y-2.5">
+                <Skeleton className="h-5 w-full max-w-[15rem]" label="Loading gym address" />
+                <Skeleton className="h-5 w-40" label="Loading contact phone" />
+                <Skeleton className="h-5 w-32" label="Loading WhatsApp link" />
+                <Skeleton className="h-5 w-28" label="Loading social link" />
               </div>
+            ) : (
+              <>
+                <div className="flex items-start gap-2 text-text-muted">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span>{settings?.address ?? '[PLACEHOLDER] Gym address'}</span>
+                </div>
 
-              {phoneHref && settings ? (
-                <a
-                  href={phoneHref}
-                  className="flex items-center gap-2 text-text-muted hover:text-text transition-colors"
-                >
-                  <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>{settings.phone}</span>
-                </a>
-              ) : null}
-
-              {waHref ? (
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-text-muted hover:text-text transition-colors"
-                >
-                  <MessageCircle className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                  <span>WhatsApp Us</span>
-                </a>
-              ) : null}
-
-              {instagramHref ? (
-                <a
-                  href={instagramHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-text-muted hover:text-text transition-colors"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
+                {phoneHref && settings ? (
+                  <a
+                    href={phoneHref}
+                    className="flex items-center gap-2 text-text-muted hover:text-text transition-colors"
                   >
-                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                    <circle cx="12" cy="12" r="4" />
-                    <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
-                  </svg>
-                  <span>Instagram</span>
-                </a>
-              ) : null}
+                    <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>{settings.phone}</span>
+                  </a>
+                ) : null}
 
-              {isError ? (
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  className="text-xs text-primary underline hover:text-text"
-                >
-                  Could not load live contact details. Retry
-                </button>
-              ) : null}
-            </>
-          )}
+                {waHref ? (
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-text-muted hover:text-text transition-colors"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span>WhatsApp Us</span>
+                  </a>
+                ) : null}
+
+                {instagramHref ? (
+                  <a
+                    href={instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-text-muted hover:text-text transition-colors"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    >
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+                    </svg>
+                    <span>Instagram</span>
+                  </a>
+                ) : null}
+
+                {isError ? (
+                  <button
+                    type="button"
+                    onClick={() => void refetch()}
+                    className="text-xs text-primary underline hover:text-text"
+                  >
+                    Could not load live contact details. Retry
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
         </div>
       </Container>
 

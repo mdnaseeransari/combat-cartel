@@ -19,15 +19,22 @@ export function AboutStripSection() {
             to="/about"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-text transition-colors"
           >
-            <span>Learn more</span>
+            <span>Learn more about Combat Cartel</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-5 w-full max-w-2xl" label="Loading gym overview" />
-            <Skeleton className="h-5 w-4/5 max-w-xl" label="Loading gym overview" />
+          <div className="space-y-8">
+            <div className="space-y-2.5">
+              <Skeleton className="h-5 w-full max-w-2xl" label="Loading gym overview" />
+              <Skeleton className="h-5 w-4/5 max-w-xl" label="Loading gym overview" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Skeleton className="h-24 w-full rounded-xl" label="Loading gym metric" />
+              <Skeleton className="h-24 w-full rounded-xl" label="Loading gym metric" />
+              <Skeleton className="h-24 w-full rounded-xl" label="Loading gym metric" />
+            </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
         ) : isError ? (

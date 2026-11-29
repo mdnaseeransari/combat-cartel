@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { Outlet, Route, Routes } from 'react-router-dom';
-import bebasLatinWoff2 from '@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2?url';
 import { Layout } from './components/layout/Layout';
 import { Container } from './components/ui/Container';
 import { Skeleton } from './components/ui/Skeleton';
@@ -60,15 +59,7 @@ function PublicLayoutRoute() {
 
 export default function App() {
   return (
-    <>
-      <link
-        rel="preload"
-        as="font"
-        type="font/woff2"
-        href={bebasLatinWoff2}
-        crossOrigin="anonymous"
-      />
-      <Routes>
+    <Routes>
       <Route element={<PublicLayoutRoute />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -91,7 +82,6 @@ export default function App() {
           </Suspense>
         }
       />
-      </Routes>
-    </>
+    </Routes>
   );
 }

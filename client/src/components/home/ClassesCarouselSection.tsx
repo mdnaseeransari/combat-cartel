@@ -91,9 +91,9 @@ export function ClassesCarouselSection() {
         {isLoading ? (
           <div className="space-y-4">
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-72 w-full" label="Loading class card" />
-              <Skeleton className="h-72 w-full hidden sm:block" label="Loading class card" />
-              <Skeleton className="h-72 w-full hidden lg:block" label="Loading class card" />
+              <Skeleton className="h-[25rem] sm:h-[24rem] w-full rounded-xl" label="Loading class card" />
+              <Skeleton className="h-[25rem] sm:h-[24rem] w-full rounded-xl hidden sm:block" label="Loading class card" />
+              <Skeleton className="h-[25rem] sm:h-[24rem] w-full rounded-xl hidden lg:block" label="Loading class card" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
@@ -139,6 +139,7 @@ export function ClassesCarouselSection() {
 
                     <Link
                       to="/classes"
+                      aria-label={`View timetable for ${cls.name}`}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-text transition-colors"
                     >
                       <span>View timetable</span>

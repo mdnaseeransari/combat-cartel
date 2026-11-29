@@ -127,7 +127,7 @@ All root scripts delegate to `/client` or `/server` with `npm --prefix`:
   `client/vite.config.ts` (`preview.headers`) applies the production static-site CSP and security headers locally (omitting `Strict-Transport-Security` and `upgrade-insecure-requests`, which are production-only) so you can inspect the browser DevTools console for CSP violations before deploying.
 - **Public Site URL (`VITE_SITE_URL`) & Sitemap Replacement:** Set `VITE_SITE_URL=https://www.yourdomain.com` in your deployment build environment. After `vite build`, `client/scripts/postbuild-seo.mjs` replaces `__SITE_URL__` in `dist/robots.txt` and `dist/sitemap.xml`. When `RENDER` or `CI` is set, missing or malformed `VITE_SITE_URL` fails the build so unreplaced placeholders cannot be deployed.
 - **Assets Required Before Launch:** Provide clean brand assets in `client/public/` and wire them in `client/index.html` / `client/public/site.webmanifest`:
-  - `favicon.ico` (32x32 / multi-size) and/or `favicon.svg`
+  - `favicon.svg` (currently a placeholder `"CC"` monogram SVG in `client/public/favicon.svg` — owner will replace with the final `favicon.ico` / `favicon.svg`)
   - `apple-touch-icon.png` (`180x180` PNG)
   - `og-image.png` (`1200x630` PNG/JPEG social share preview image)
   - Optional PWA `icon-192.png` / `icon-512.png` if adding `site.webmanifest`

@@ -45,19 +45,19 @@ export function HomePage() {
       />
       <JsonLd data={structuredData} />
       <HeroSection />
-      <LazySection minHeightClass="h-44">
+      <LazySection minHeightClass="min-h-[480px] sm:min-h-[280px]" bgClass="bg-surface">
         <AboutStripSection />
       </LazySection>
-      <LazySection minHeightClass="h-80">
+      <LazySection minHeightClass="min-h-[490px] sm:min-h-[470px]" bgClass="bg-bg">
         <ClassesCarouselSection />
       </LazySection>
-      <LazySection minHeightClass="h-64">
+      <LazySection minHeightClass="min-h-[680px] lg:min-h-[440px]" bgClass="bg-surface">
         <WhyChooseUsSection />
       </LazySection>
-      <LazySection minHeightClass="h-80">
+      <LazySection minHeightClass="min-h-[840px] md:min-h-[460px]" bgClass="bg-bg">
         <PricingPreviewSection />
       </LazySection>
-      <LazySection minHeightClass="h-40">
+      <LazySection minHeightClass="min-h-[190px] sm:min-h-[140px]" bgClass="bg-bg" hasBorder={false}>
         <CtaBandSection />
       </LazySection>
     </>

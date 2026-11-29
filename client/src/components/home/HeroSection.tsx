@@ -35,55 +35,73 @@ export function HeroSection() {
 
       <Container className="relative grid items-center gap-10 lg:grid-cols-2">
         <div className="space-y-6">
-          {settingsQuery.isLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-4 w-40" label="Loading gym tagline" />
-              <Skeleton className="h-14 w-full max-w-md" label="Loading headline" />
-              <Skeleton className="h-6 w-full max-w-lg" label="Loading subtitle" />
-              <DelayedLoadingBanner visible={isSlowLoading} />
-            </div>
-          ) : settingsQuery.isError ? (
-            <div className="space-y-4">
-              <h1
-                tabIndex={-1}
-                className="font-display text-5xl sm:text-6xl tracking-wide text-text uppercase outline-none"
-              >
-                Combat Cartel
-              </h1>
-              <ErrorState
-                message="Could not load gym details right now."
-                onRetry={() => void settingsQuery.refetch()}
-              />
-            </div>
-          ) : (
-            <>
-              <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
-                {settings?.tagline ?? 'Combat Cartel'}
-              </p>
-              <h1
-                tabIndex={-1}
-                className="font-display text-5xl sm:text-6xl lg:text-7xl leading-none tracking-wide text-text uppercase outline-none"
-              >
-                {settings?.heroTitle ?? 'Combat Cartel'}
-              </h1>
-              <p className="max-w-xl text-base sm:text-lg text-text-muted">
-                {settings?.heroSubtitle ?? ''}
-              </p>
-            </>
-          )}
+          <div className="min-h-[144px] sm:min-h-[168px] lg:min-h-[192px]">
+            {settingsQuery.isLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-4 w-40" label="Loading gym tagline" />
+                <div className="space-y-2">
+                  <Skeleton className="h-12 sm:h-14 lg:h-[72px] w-full max-w-md" label="Loading headline" />
+                  <Skeleton className="h-12 sm:h-14 lg:h-[72px] w-3/4 max-w-sm" label="Loading headline line two" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-full max-w-lg" label="Loading subtitle" />
+                  <Skeleton className="h-5 w-4/5 max-w-md" label="Loading subtitle line two" />
+                </div>
+                <DelayedLoadingBanner visible={isSlowLoading} />
+              </div>
+            ) : settingsQuery.isError ? (
+              <div className="space-y-4">
+                <h1
+                  tabIndex={-1}
+                  className="font-display text-5xl sm:text-6xl tracking-wide text-text uppercase outline-none"
+                >
+                  Combat Cartel
+                </h1>
+                <ErrorState
+                  message="Could not load gym details right now."
+                  onRetry={() => void settingsQuery.refetch()}
+                />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
+                  {settings?.tagline ?? 'Combat Cartel'}
+                </p>
+                <h1
+                  tabIndex={-1}
+                  className="font-display text-5xl sm:text-6xl lg:text-7xl leading-none tracking-wide text-text uppercase outline-none"
+                >
+                  {settings?.heroTitle ?? 'Combat Cartel'}
+                </h1>
+                <p className="max-w-xl text-base sm:text-lg text-text-muted">
+                  {settings?.heroSubtitle ?? ''}
+                </p>
+              </div>
+            )}
+          </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-h-[44px] flex-wrap items-center gap-3">
             <Button to="/trial">Book Free Trial</Button>
-            {waHref ? (
+            {settingsQuery.isLoading ? (
+              <Skeleton className="h-11 w-36 rounded-md" label="Loading WhatsApp action" />
+            ) : waHref ? (
               <Button href={waHref} external variant="secondary">
                 WhatsApp Us
               </Button>
             ) : null}
           </div>
 
-          {classes.length > 0 ? (
-            <div className="flex flex-wrap gap-2 pt-1" aria-label="Training disciplines">
-              {classes.map((item) => (
+          <div className="flex min-h-[68px] sm:min-h-[36px] flex-wrap items-start gap-2 pt-1" aria-label="Training disciplines">
+            {classesQuery.isLoading ? (
+              <>
+                <Skeleton className="h-7 w-16 rounded-full" label="Loading discipline" />
+                <Skeleton className="h-7 w-20 rounded-full" label="Loading discipline" />
+                <Skeleton className="h-7 w-24 rounded-full" label="Loading discipline" />
+                <Skeleton className="h-7 w-32 rounded-full" label="Loading discipline" />
+                <Skeleton className="h-7 w-24 rounded-full" label="Loading discipline" />
+              </>
+            ) : (
+              classes.map((item) => (
                 <Link
                   key={item.id}
                   to="/classes"
@@ -91,9 +109,9 @@ export function HeroSection() {
                 >
                   {item.name}
                 </Link>
-              ))}
-            </div>
-          ) : null}
+              ))
+            )}
+          </div>
         </div>
 
         <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-surface shadow-2xl">

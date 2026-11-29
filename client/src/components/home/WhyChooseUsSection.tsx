@@ -27,7 +27,16 @@ export function WhyChooseUsSection() {
 
         {isLoading ? (
           <div className="space-y-4">
-            <Skeleton className="h-64 w-full" label="Loading gym highlights" />
+            <div className="grid items-start gap-8 lg:grid-cols-2">
+              <Skeleton className="aspect-[4/3] w-full rounded-xl" label="Loading gym image" />
+              <div className="space-y-3">
+                <Skeleton className="h-28 w-full rounded-xl" label="Loading highlight detail" />
+                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
+                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
+                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
+                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
+              </div>
+            </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
         ) : isError ? (

@@ -5,11 +5,21 @@ import { Skeleton } from '../ui/Skeleton';
 interface LazySectionProps {
   children: ReactNode;
   minHeightClass?: string;
+  bgClass?: 'bg-bg' | 'bg-surface';
+  hasBorder?: boolean;
 }
 
-function SectionFallback({ minHeightClass }: { minHeightClass: string }) {
+function SectionFallback({
+  minHeightClass,
+  bgClass,
+  hasBorder,
+}: {
+  minHeightClass: string;
+  bgClass: 'bg-bg' | 'bg-surface';
+  hasBorder: boolean;
+}) {
   return (
-    <section className="border-b border-border bg-bg py-14">
+    <section className={`${hasBorder ? 'border-b border-border ' : ''}${bgClass} py-14`}>
       <Container>
         <Skeleton className={`${minHeightClass} w-full`} label="Loading section" />
       </Container>
@@ -17,7 +27,12 @@ function SectionFallback({ minHeightClass }: { minHeightClass: string }) {
   );
 }
 
-export function LazySection({ children, minHeightClass = 'h-64' }: LazySectionProps) {
+export function LazySection({
+  children,
+  minHeightClass = 'min-h-[256px]',
+  bgClass = 'bg-bg',
+  hasBorder = true,
+}: LazySectionProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(
     () => typeof window === 'undefined' || typeof IntersectionObserver === 'undefined',
@@ -53,11 +68,23 @@ export function LazySection({ children, minHeightClass = 'h-64' }: LazySectionPr
   return (
     <div ref={containerRef}>
       {visible ? (
-        <Suspense fallback={<SectionFallback minHeightClass={minHeightClass} />}>
+        <Suspense
+          fallback={
+            <SectionFallback
+              minHeightClass={minHeightClass}
+              bgClass={bgClass}
+              hasBorder={hasBorder}
+            />
+          }
+        >
           {children}
         </Suspense>
       ) : (
-        <SectionFallback minHeightClass={minHeightClass} />
+        <SectionFallback
+          minHeightClass={minHeightClass}
+          bgClass={bgClass}
+          hasBorder={hasBorder}
+        />
       )}
     </div>
   );

@@ -24,6 +24,50 @@
  * - #0F0A1F (text-on-accent) on #F27420:       6.73:1 (AA pass) -> used on orange buttons & WhatsApp CTA.
  */
 
+/*
+ * Metric-Adjusted Fallback Faces (derived from .woff / OS TTF cmap+hmtx+OS/2 tables)
+ * - Inter (2048 upm, typoAscender 1984 = 96.875%, typoDescender -494 = 24.121%, lineGap 0)
+ *   Mean prose advance/upm: Inter 0.4827 vs Arial 0.4523 => size-adjust 106.72%
+ *   Overrides scaled by 1/1.0672 so (ascent+descent)*size-adjust equals Inter's 121.00% box.
+ * - Bebas Neue (1000 upm, ascender 900 = 90%, descender -300 = 30%, lineGap 0)
+ *   Mean uppercase display advance/upm: Bebas Neue 0.3498 vs Impact 0.4514 (77.48%), Arial 0.6044 (57.87%)
+ */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 106.72%;
+  ascent-override: 90.78%;
+  descent-override: 22.60%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Bebas Neue Fallback Narrow";
+  src: local("Impact"), local("Arial Narrow");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 77.48%;
+  ascent-override: 116.16%;
+  descent-override: 38.72%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Bebas Neue Fallback";
+  src: local("Roboto"), local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 57.87%;
+  ascent-override: 155.52%;
+  descent-override: 51.84%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-bg: #0f0a1f;
   --color-surface: #1a1230;
@@ -36,8 +80,8 @@
   --color-text-on-accent: #0f0a1f;
   --color-border: rgba(168, 117, 232, 0.24);
 
-  --font-display: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Bebas Neue", "Bebas Neue Fallback Narrow", "Bebas Neue Fallback", Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /*

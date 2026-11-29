@@ -25,7 +25,7 @@ export function PricingPreviewSection() {
             to="/pricing"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-text transition-colors"
           >
-            <span>Compare plans</span>
+            <span>Compare membership plans</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
@@ -33,8 +33,8 @@ export function PricingPreviewSection() {
         {isLoading ? (
           <div className="space-y-4">
             <div className="grid gap-6 md:grid-cols-2">
-              <Skeleton className="h-80 w-full" label="Loading membership plan" />
-              <Skeleton className="h-80 w-full" label="Loading membership plan" />
+              <Skeleton className="h-[23rem] w-full rounded-xl" label="Loading membership plan" />
+              <Skeleton className="h-[23rem] w-full rounded-xl" label="Loading membership plan" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
