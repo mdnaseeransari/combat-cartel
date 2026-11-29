@@ -1,6 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { mapAdminApiError } from '../src/lib/adminApi';
 import {
+  addStringListItem,
+  classFormSchema,
+  containsIframeMarkup,
+  DAY_NAMES_BY_NUMBER,
+  galleryFormSchema,
+  gearFormSchema,
+  highlightFormSchema,
+  isStartBeforeEndTime,
+  isValidFacebookUrl,
+  isValidInstagramUrl,
+  isValidYoutubeUrl,
+  moveReorderId,
+  OPENING_HOUR_DAYS,
+  PLACEHOLDER_IMAGE_PATHS,
+  pricingFormSchema,
+  removeStringListItem,
+  scheduleFormSchema,
+  siteSettingsFormSchema,
+  trainerFormSchema,
+  validateUploadFile,
+  WEEKDAY_OPTIONS_MON_FIRST,
+} from '../src/lib/adminContentSchemas';
+import {
   adminLoginSchema,
   buildLeadWhatsAppLink,
   createChangePasswordSchema,
@@ -477,5 +500,221 @@ describe('admin error mapping, auth schemas & lead helpers', () => {
     expect(long.isTruncated).toBe(true);
     expect(long.text.endsWith('...')).toBe(true);
     expect(long.text.length).toBeLessThanOrEqual(25);
+  });
+});
+
+describe('admin content schemas, upload/reorder helpers & day mapping', () => {
+  it('maps 409 conflicts, 413 payload-too-large, and 503 upload configuration errors safely', () => {
+    expect(
+      mapAdminApiError(
+        409,
+        'Cannot delete a class that still has schedule slots. Deactivate it instead.',
+        null,
+      ),
+    ).toBe('Cannot delete a class that still has schedule slots. Deactivate it instead.');
+    expect(
+      mapAdminApiError(409, 'Trainer already has an overlapping schedule slot on this day', null),
+    ).toBe('Trainer already has an overlapping schedule slot on this day');
+    expect(mapAdminApiError(409, 'Unknown internal DB constraint', null)).toBe(
+      'This change conflicts with an existing record.',
+    );
+    expect(mapAdminApiError(413, 'Payload too large', null, 'upload')).toContain('5 MB');
+    expect(mapAdminApiError(503, 'Image uploads are not configured', null, 'upload')).toBe(
+      'Image uploads are not configured.',
+    );
+  });
+
+  it('validates upload files strictly by JPEG/PNG/WebP MIME type and 5 MB limit', () => {
+    expect(validateUploadFile({ type: 'image/jpeg', size: 1024 })).toEqual({ ok: true });
+    expect(validateUploadFile({ type: 'image/png', size: 5 * 1024 * 1024 })).toEqual({ ok: true });
+    expect(validateUploadFile({ type: 'image/webp', size: 50_000 })).toEqual({ ok: true });
+
+    expect(validateUploadFile({ type: 'image/svg+xml', size: 1000 }).ok).toBe(false);
+    expect(validateUploadFile({ type: 'application/pdf', size: 1000 }).ok).toBe(false);
+    expect(validateUploadFile({ type: 'image/jpeg', size: 0 }).ok).toBe(false);
+    expect(validateUploadFile({ type: 'image/png', size: 5 * 1024 * 1024 + 1 }).ok).toBe(false);
+  });
+
+  it('validates Instagram, Facebook, and YouTube host allowlists and detects iframe paste', () => {
+    expect(isValidInstagramUrl('https://www.instagram.com/combatcartel')).toBe(true);
+    expect(isValidInstagramUrl('https://instagram.com.evil.example/combat')).toBe(false);
+    expect(isValidInstagramUrl('http://instagram.com/combat')).toBe(false);
+
+    expect(isValidFacebookUrl('https://m.facebook.com/combatcartel')).toBe(true);
+    expect(isValidFacebookUrl('https://fb.com/combatcartel')).toBe(true);
+    expect(isValidFacebookUrl('https://facebook.com.evil.example/page')).toBe(false);
+
+    expect(isValidYoutubeUrl('https://youtu.be/dQw4w9WgXcQ')).toBe(true);
+    expect(isValidYoutubeUrl('https://www.youtube.com/@combatcartel')).toBe(true);
+    expect(isValidYoutubeUrl('https://youtube.com.evil.example/@combat')).toBe(false);
+
+    expect(containsIframeMarkup('<iframe src="https://www.google.com/maps/embed?pb=1"></iframe>')).toBe(
+      true,
+    );
+    expect(containsIframeMarkup('https://www.google.com/maps/embed?pb=1')).toBe(false);
+  });
+
+  it('moves full ID lists up and down and respects first/last bounds', () => {
+    const ids = ['c1', 'c2', 'c3'];
+    expect(moveReorderId(ids, 0, 'up')).toBeNull();
+    expect(moveReorderId(ids, 2, 'down')).toBeNull();
+    expect(moveReorderId(ids, 0, 'down')).toEqual(['c2', 'c1', 'c3']);
+    expect(moveReorderId(ids, 2, 'up')).toEqual(['c1', 'c3', 'c2']);
+    expect(ids).toEqual(['c1', 'c2', 'c3']);
+  });
+
+  it('adds and removes items in string-list helpers within count and length limits', () => {
+    const added = addStringListItem(['Boxing'], '  Muay   Thai  ', 2, 20);
+    expect(added).toEqual({ ok: true, items: ['Boxing', 'Muay Thai'] });
+
+    expect(addStringListItem(['Boxing', 'MMA'], 'BJJ', 2, 20).ok).toBe(false);
+    expect(addStringListItem([], 'TooLongEntry', 5, 5).ok).toBe(false);
+    expect(addStringListItem([], '   ', 5, 20).ok).toBe(false);
+    expect(removeStringListItem(['Boxing', 'MMA', 'BJJ'], 1)).toEqual(['Boxing', 'BJJ']);
+  });
+
+  it('checks 24h start-before-end times and matches server day-of-week numbering', () => {
+    expect(isStartBeforeEndTime('06:30', '07:30')).toBe(true);
+    expect(isStartBeforeEndTime('18:00', '18:00')).toBe(false);
+    expect(isStartBeforeEndTime('19:00', '18:00')).toBe(false);
+    expect(isStartBeforeEndTime('invalid', '08:00')).toBe(false);
+
+    expect(DAY_NAMES_BY_NUMBER[0]).toBe('Sunday');
+    expect(DAY_NAMES_BY_NUMBER[1]).toBe('Monday');
+    expect(DAY_NAMES_BY_NUMBER[6]).toBe('Saturday');
+    expect(WEEKDAY_OPTIONS_MON_FIRST.map((d) => d.value)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(OPENING_HOUR_DAYS).toEqual([
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]);
+  });
+
+  it('validates content schemas mirroring server constraints', () => {
+    expect(
+      highlightFormSchema.safeParse({ title: 'Elite Coaches', text: 'Train daily.', isActive: true })
+        .success,
+    ).toBe(true);
+
+    expect(
+      classFormSchema.safeParse({
+        name: 'MMA',
+        description: 'Mixed martial arts training',
+        imageUrl: PLACEHOLDER_IMAGE_PATHS.class,
+        imagePublicId: null,
+        isActive: true,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      trainerFormSchema.safeParse({
+        name: 'Coach Vikram',
+        title: 'Head Coach',
+        bio: 'Ten years of coaching experience.',
+        specialties: ['MMA', 'Wrestling'],
+        photoUrl: PLACEHOLDER_IMAGE_PATHS.trainer,
+        photoPublicId: null,
+        isActive: true,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      scheduleFormSchema.safeParse({
+        classTypeId: 'cm1234567890123456789012',
+        trainerId: '',
+        dayOfWeek: 1,
+        startTime: '06:30',
+        endTime: '07:30',
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      scheduleFormSchema.safeParse({
+        classTypeId: 'cm1234567890123456789012',
+        trainerId: '',
+        dayOfWeek: 1,
+        startTime: '09:00',
+        endTime: '08:00',
+        isActive: true,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      pricingFormSchema.safeParse({
+        name: 'Monthly Unlimited',
+        priceInr: '3500',
+        periodLabel: 'per month',
+        description: 'Unlimited mat sessions.',
+        features: ['All classes'],
+        isHighlighted: true,
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      pricingFormSchema.safeParse({
+        name: 'Monthly',
+        priceInr: '0',
+        periodLabel: 'per month',
+        description: 'Invalid zero price.',
+        features: [],
+        isHighlighted: false,
+        isActive: true,
+      }).success,
+    ).toBe(false);
+
+    // Gallery rejects placeholder paths and requires a real uploaded photo
+    expect(
+      galleryFormSchema.safeParse({
+        url: PLACEHOLDER_IMAGE_PATHS.gallery1,
+        publicId: null,
+        caption: 'Mat area',
+        isActive: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      galleryFormSchema.safeParse({
+        url: 'https://res.cloudinary.com/demo/image/upload/v1/combat-cartel-dev/photo.jpg',
+        publicId: 'combat-cartel-dev/photo',
+        caption: 'Mat area',
+        isActive: true,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      gearFormSchema.safeParse({
+        name: 'Hand Wraps',
+        description: '4.5m cotton boxing hand wraps.',
+        priceInr: '',
+        imageUrl: PLACEHOLDER_IMAGE_PATHS.gear,
+        imagePublicId: null,
+        isAvailable: true,
+        isActive: true,
+      }).success,
+    ).toBe(true);
+
+    const invalidIframeSettings = siteSettingsFormSchema.safeParse({
+      gymName: 'Combat Cartel',
+      tagline: 'Train Hard',
+      heroTitle: 'Step Onto The Mat',
+      heroSubtitle: 'Structured MMA training.',
+      aboutText: 'Serious combat sports training academy.',
+      phone: '+91 98765 43210',
+      whatsappNumber: '919876543210',
+      email: '',
+      address: '123 Fight Street, Bengaluru',
+      mapEmbedUrl: '<iframe src="https://www.google.com/maps/embed?pb=1"></iframe>',
+      instagramUrl: '',
+      facebookUrl: '',
+      youtubeUrl: '',
+      openingHours: [{ day: 'Monday', open: '06:00', close: '21:00', isClosed: false }],
+      stats: [],
+      heroImageUrl: PLACEHOLDER_IMAGE_PATHS.hero,
+      heroImagePublicId: null,
+    });
+    expect(invalidIframeSettings.success).toBe(false);
   });
 });

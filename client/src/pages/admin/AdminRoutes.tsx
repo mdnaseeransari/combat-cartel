@@ -2,16 +2,31 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { ToastProvider } from '../../components/admin/ToastProvider';
+import { UnsavedChangesProvider } from '../../components/admin/UnsavedChangesProvider';
 import { Seo } from '../../components/Seo';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { clearAdminQueryCache, useAdminMe } from '../../hooks/useAdminApi';
 import { setAdminSessionExpiredHandler } from '../../lib/adminApi';
 import { clientEnv } from '../../lib/env';
 import { AdminChangePasswordPage } from './AdminChangePasswordPage';
-import { AdminComingSoonPage } from './AdminComingSoonPage';
+import { AdminClassesListPage } from './AdminClassesListPage';
+import { AdminClassFormPage } from './AdminClassFormPage';
 import { AdminDashboardPage } from './AdminDashboardPage';
 import { AdminEnquiriesPage } from './AdminEnquiriesPage';
+import { AdminGalleryFormPage } from './AdminGalleryFormPage';
+import { AdminGalleryListPage } from './AdminGalleryListPage';
+import { AdminGearFormPage } from './AdminGearFormPage';
+import { AdminGearListPage } from './AdminGearListPage';
+import { AdminHighlightFormPage } from './AdminHighlightFormPage';
+import { AdminHighlightsListPage } from './AdminHighlightsListPage';
 import { AdminLoginPage } from './AdminLoginPage';
+import { AdminPricingFormPage } from './AdminPricingFormPage';
+import { AdminPricingListPage } from './AdminPricingListPage';
+import { AdminScheduleFormPage } from './AdminScheduleFormPage';
+import { AdminScheduleListPage } from './AdminScheduleListPage';
+import { AdminSettingsPage } from './AdminSettingsPage';
+import { AdminTrainerFormPage } from './AdminTrainerFormPage';
+import { AdminTrainersListPage } from './AdminTrainersListPage';
 import { AdminTrialBookingsPage } from './AdminTrialBookingsPage';
 
 function AdminLoadingScreen() {
@@ -79,54 +94,103 @@ function AdminRouterInner() {
         path="enquiries"
         element={protectedElement((email) => <AdminEnquiriesPage adminEmail={email} />)}
       />
+
       <Route
         path="classes"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Classes" />
-        ))}
+        element={protectedElement((email) => <AdminClassesListPage adminEmail={email} />)}
       />
+      <Route
+        path="classes/new"
+        element={protectedElement((email) => <AdminClassFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="classes/:id"
+        element={protectedElement((email) => <AdminClassFormPage adminEmail={email} />)}
+      />
+
       <Route
         path="schedule"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Schedule" />
-        ))}
+        element={protectedElement((email) => <AdminScheduleListPage adminEmail={email} />)}
       />
+      <Route
+        path="schedule/new"
+        element={protectedElement((email) => <AdminScheduleFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="schedule/:id"
+        element={protectedElement((email) => <AdminScheduleFormPage adminEmail={email} />)}
+      />
+
       <Route
         path="trainers"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Trainers" />
-        ))}
+        element={protectedElement((email) => <AdminTrainersListPage adminEmail={email} />)}
       />
+      <Route
+        path="trainers/new"
+        element={protectedElement((email) => <AdminTrainerFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="trainers/:id"
+        element={protectedElement((email) => <AdminTrainerFormPage adminEmail={email} />)}
+      />
+
       <Route
         path="pricing"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Pricing" />
-        ))}
+        element={protectedElement((email) => <AdminPricingListPage adminEmail={email} />)}
       />
+      <Route
+        path="pricing/new"
+        element={protectedElement((email) => <AdminPricingFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="pricing/:id"
+        element={protectedElement((email) => <AdminPricingFormPage adminEmail={email} />)}
+      />
+
       <Route
         path="gallery"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Gallery" />
-        ))}
+        element={protectedElement((email) => <AdminGalleryListPage adminEmail={email} />)}
       />
+      <Route
+        path="gallery/new"
+        element={protectedElement((email) => <AdminGalleryFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="gallery/:id"
+        element={protectedElement((email) => <AdminGalleryFormPage adminEmail={email} />)}
+      />
+
       <Route
         path="gear"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Gear" />
-        ))}
+        element={protectedElement((email) => <AdminGearListPage adminEmail={email} />)}
       />
+      <Route
+        path="gear/new"
+        element={protectedElement((email) => <AdminGearFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="gear/:id"
+        element={protectedElement((email) => <AdminGearFormPage adminEmail={email} />)}
+      />
+
       <Route
         path="highlights"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Highlights" />
-        ))}
+        element={protectedElement((email) => <AdminHighlightsListPage adminEmail={email} />)}
       />
       <Route
-        path="settings"
-        element={protectedElement((email) => (
-          <AdminComingSoonPage adminEmail={email} sectionTitle="Site Settings" />
-        ))}
+        path="highlights/new"
+        element={protectedElement((email) => <AdminHighlightFormPage adminEmail={email} />)}
       />
+      <Route
+        path="highlights/:id"
+        element={protectedElement((email) => <AdminHighlightFormPage adminEmail={email} />)}
+      />
+
+      <Route
+        path="settings"
+        element={protectedElement((email) => <AdminSettingsPage adminEmail={email} />)}
+      />
+
       <Route
         path="change-password"
         element={protectedElement((email) => <AdminChangePasswordPage adminEmail={email} />)}
@@ -139,7 +203,9 @@ function AdminRouterInner() {
 export default function AdminRoutes() {
   return (
     <ToastProvider>
-      <AdminRouterInner />
+      <UnsavedChangesProvider>
+        <AdminRouterInner />
+      </UnsavedChangesProvider>
     </ToastProvider>
   );
 }

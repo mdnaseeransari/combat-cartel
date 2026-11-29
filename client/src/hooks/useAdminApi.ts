@@ -3,16 +3,61 @@ import {
   adminChangePassword,
   adminLogin,
   adminLogout,
+  createAdminClass,
+  createAdminGalleryImage,
+  createAdminGearItem,
+  createAdminHighlight,
+  createAdminPricingPlan,
+  createAdminScheduleSlot,
+  createAdminTrainer,
+  deleteAdminClass,
+  deleteAdminGalleryImage,
+  deleteAdminGearItem,
+  deleteAdminHighlight,
+  deleteAdminPricingPlan,
+  deleteAdminScheduleSlot,
+  deleteAdminTrainer,
   deleteEnquiry,
   deleteTrialBooking,
+  fetchAdminClass,
+  fetchAdminClasses,
   fetchAdminEnquiries,
+  fetchAdminGallery,
+  fetchAdminGalleryImage,
+  fetchAdminGear,
+  fetchAdminGearItem,
+  fetchAdminHighlight,
+  fetchAdminHighlights,
   fetchAdminMe,
+  fetchAdminPricing,
+  fetchAdminPricingPlan,
+  fetchAdminSchedule,
+  fetchAdminScheduleSlot,
+  fetchAdminSettings,
+  fetchAdminTrainer,
+  fetchAdminTrainers,
   fetchAdminTrialBookings,
   purgeAdminLeads,
+  reorderAdminClasses,
+  reorderAdminGalleryImages,
+  reorderAdminGearItems,
+  reorderAdminHighlights,
+  reorderAdminPricingPlans,
+  reorderAdminTrainers,
+  updateAdminClass,
+  updateAdminGalleryImage,
+  updateAdminGearItem,
+  updateAdminHighlight,
+  updateAdminPricingPlan,
+  updateAdminScheduleSlot,
+  updateAdminSettings,
+  updateAdminTrainer,
   updateEnquiryStatus,
   updateTrialBookingStatus,
+  uploadAdminImage,
   type LeadListParams,
 } from '../lib/adminApi';
+import type { AdminSiteSettingRecord } from '../lib/adminContentSchemas';
 import type { EnquiryStatus, TrialBookingStatus } from '../lib/adminSchemas';
 import { ApiError } from '../lib/api';
 
@@ -142,6 +187,521 @@ export function usePurgeAdminLeads() {
     mutationFn: purgeAdminLeads,
     onSuccess: async (_data, variables) => {
       await queryClient.invalidateQueries({ queryKey: ['admin', variables.type] });
+    },
+  });
+}
+
+// --- Uploads ---
+export function useUploadAdminImage() {
+  return useMutation({
+    mutationFn: (file: File) => uploadAdminImage(file),
+  });
+}
+
+// --- Site Settings ---
+export function useAdminSettings() {
+  return useQuery({
+    queryKey: ['admin', 'settings'],
+    queryFn: fetchAdminSettings,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useUpdateAdminSettings() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: Omit<AdminSiteSettingRecord, 'id'>) => updateAdminSettings(body),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'settings'] }),
+      ]);
+    },
+  });
+}
+
+// --- Classes ---
+export function useAdminClasses() {
+  return useQuery({
+    queryKey: ['admin', 'classes'],
+    queryFn: fetchAdminClasses,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminClass(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'classes', id],
+    queryFn: () => fetchAdminClass(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminClass(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      description: string;
+      imageUrl: string;
+      imagePublicId: string | null;
+      isActive: boolean;
+    }) => (id ? updateAdminClass(id, body) : createAdminClass(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'classes'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'classes'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedule'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminClass() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminClass(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'classes'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'classes'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminClasses() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminClasses(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'classes'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'classes'] }),
+      ]);
+    },
+  });
+}
+
+// --- Trainers ---
+export function useAdminTrainers() {
+  return useQuery({
+    queryKey: ['admin', 'trainers'],
+    queryFn: fetchAdminTrainers,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminTrainer(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'trainers', id],
+    queryFn: () => fetchAdminTrainer(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminTrainer(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      title: string;
+      bio: string;
+      specialties: string[];
+      photoUrl: string;
+      photoPublicId: string | null;
+      isActive: boolean;
+    }) => (id ? updateAdminTrainer(id, body) : createAdminTrainer(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'trainers'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'trainers'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedule'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminTrainer() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminTrainer(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'trainers'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'trainers'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedule'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminTrainers() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminTrainers(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'trainers'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'trainers'] }),
+      ]);
+    },
+  });
+}
+
+// --- Schedule ---
+export function useAdminSchedule() {
+  return useQuery({
+    queryKey: ['admin', 'schedule'],
+    queryFn: fetchAdminSchedule,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminScheduleSlot(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'schedule', id],
+    queryFn: () => fetchAdminScheduleSlot(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminScheduleSlot(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      classTypeId: string;
+      trainerId: string | null;
+      dayOfWeek: number;
+      startTime: string;
+      endTime: string;
+      isActive: boolean;
+    }) => (id ? updateAdminScheduleSlot(id, body) : createAdminScheduleSlot(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedule'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminScheduleSlot() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminScheduleSlot(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedule'] }),
+      ]);
+    },
+  });
+}
+
+// --- Pricing ---
+export function useAdminPricing() {
+  return useQuery({
+    queryKey: ['admin', 'pricing'],
+    queryFn: fetchAdminPricing,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminPricingPlan(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'pricing', id],
+    queryFn: () => fetchAdminPricingPlan(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminPricingPlan(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      priceInr: number;
+      periodLabel: string;
+      description: string;
+      features: string[];
+      isHighlighted: boolean;
+      isActive: boolean;
+    }) => (id ? updateAdminPricingPlan(id, body) : createAdminPricingPlan(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'pricing'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminPricingPlan() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminPricingPlan(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'pricing'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminPricingPlans() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminPricingPlans(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'pricing'] }),
+      ]);
+    },
+  });
+}
+
+// --- Gallery ---
+export function useAdminGallery() {
+  return useQuery({
+    queryKey: ['admin', 'gallery'],
+    queryFn: fetchAdminGallery,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminGalleryImage(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'gallery', id],
+    queryFn: () => fetchAdminGalleryImage(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminGalleryImage(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      url: string;
+      publicId: string | null;
+      caption: string;
+      isActive: boolean;
+    }) => (id ? updateAdminGalleryImage(id, body) : createAdminGalleryImage(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'gallery'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'gallery'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminGalleryImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminGalleryImage(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'gallery'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'gallery'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminGalleryImages() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminGalleryImages(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'gallery'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'gallery'] }),
+      ]);
+    },
+  });
+}
+
+// --- Gear ---
+export function useAdminGear() {
+  return useQuery({
+    queryKey: ['admin', 'gear'],
+    queryFn: fetchAdminGear,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminGearItem(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'gear', id],
+    queryFn: () => fetchAdminGearItem(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminGearItem(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      description: string;
+      priceInr: number | null;
+      imageUrl: string;
+      imagePublicId: string | null;
+      isAvailable: boolean;
+      isActive: boolean;
+    }) => (id ? updateAdminGearItem(id, body) : createAdminGearItem(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'gear'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'gear'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminGearItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminGearItem(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'gear'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'gear'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminGearItems() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminGearItems(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'gear'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'gear'] }),
+      ]);
+    },
+  });
+}
+
+// --- Highlights ---
+export function useAdminHighlights() {
+  return useQuery({
+    queryKey: ['admin', 'highlights'],
+    queryFn: fetchAdminHighlights,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminHighlight(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'highlights', id],
+    queryFn: () => fetchAdminHighlight(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminHighlight(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: { title: string; text: string; isActive: boolean }) =>
+      id ? updateAdminHighlight(id, body) : createAdminHighlight(body),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'highlights'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'highlights'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminHighlight() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminHighlight(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'highlights'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'highlights'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminHighlights() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminHighlights(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'highlights'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'highlights'] }),
+      ]);
     },
   });
 }

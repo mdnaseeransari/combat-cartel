@@ -19,6 +19,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAdminLogout } from '../../hooks/useAdminApi';
 import { useToast } from '../../hooks/useToast';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { clientEnv } from '../../lib/env';
 import { Seo } from '../Seo';
 
@@ -33,6 +34,7 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
   const navigate = useNavigate();
   const logoutMutation = useAdminLogout();
   const { showToast } = useToast();
+  const { isDirty, runIfSavedOrConfirm } = useUnsavedChanges();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -142,7 +144,19 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
             key={item.to}
             to={item.to}
             end={item.end}
-            onClick={closeOnSelect ? () => setDrawerOpen(false) : undefined}
+            onClick={(event) => {
+              if (isDirty) {
+                event.preventDefault();
+                runIfSavedOrConfirm(() => {
+                  if (closeOnSelect) {
+                    setDrawerOpen(false);
+                  }
+                  navigate(item.to);
+                });
+              } else if (closeOnSelect) {
+                setDrawerOpen(false);
+              }
+            }}
             className={({ isActive }) =>
               `flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
@@ -177,12 +191,12 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
             <p className="font-display text-2xl tracking-wide uppercase text-text">
               Combat <span className="text-primary">Cartel</span>
             </p>
-            <p className="mt-1 truncate text-xs text-text-muted" title={adminEmail}>
-              {adminEmail}
-            </p>
+            <p className="mt-1 truncate text-xs text-text-muted">{adminEmail}</p>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 py-4">{renderNavLinks(false)}</div>
+          <div className="themed-scrollbar flex-1 overflow-y-auto px-3 py-4">
+            {renderNavLinks(false)}
+          </div>
 
           <div className="border-t border-border p-3">
             <button
@@ -198,9 +212,9 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
         </aside>
 
         {/* Main column wrapper (inert only when mobile drawer is open) */}
-        <div inert={drawerOpen} className="flex min-h-screen flex-col lg:pl-64">
+        <div inert={drawerOpen} className="flex min-h-screen min-w-0 flex-col lg:pl-64">
           <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-            <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-h-[60px] min-w-0 items-center justify-between gap-3 px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
                 <button
                   ref={menuButtonRef}
@@ -209,7 +223,7 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
                   aria-expanded={drawerOpen}
                   aria-controls="admin-mobile-drawer"
                   aria-label="Open admin menu"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border bg-bg text-text hover:bg-surface-elevated lg:hidden cursor-pointer"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-border bg-bg text-text hover:bg-surface-elevated lg:hidden cursor-pointer"
                 >
                   <Menu className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -221,15 +235,15 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="hidden text-xs text-text-muted sm:inline lg:inline">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="hidden min-w-0 max-w-[14rem] truncate text-xs text-text-muted sm:inline-block xl:max-w-xs">
                   Signed in as <strong className="font-medium text-text">{adminEmail}</strong>
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
                   disabled={logoutMutation.isPending}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-border bg-bg px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-border bg-bg px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-50 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 text-accent" aria-hidden="true" />
                   <span className="hidden sm:inline">
@@ -240,7 +254,7 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          <main className="themed-scrollbar mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
             {children}
           </main>
         </div>
@@ -267,13 +281,15 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close admin menu"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border bg-bg text-text hover:bg-surface-elevated cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-border bg-bg text-text hover:bg-surface-elevated cursor-pointer"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4">{renderNavLinks(true)}</div>
+            <div className="themed-scrollbar flex-1 overflow-y-auto px-4 py-4">
+              {renderNavLinks(true)}
+            </div>
 
             <div className="border-t border-border bg-surface p-4">
               <button
