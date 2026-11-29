@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Outlet, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { Container } from './components/ui/Container';
 import { Skeleton } from './components/ui/Skeleton';
@@ -28,7 +28,7 @@ const PrivacyPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
-const AdminPlaceholderPage = lazy(() => import('./pages/admin/AdminPlaceholderPage'));
+const AdminRoutes = lazy(() => import('./pages/admin/AdminRoutes'));
 
 function RouteFallback() {
   return (
@@ -39,25 +39,49 @@ function RouteFallback() {
   );
 }
 
-export default function App() {
+function AdminFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
+      <Skeleton className="h-24 w-64" label="Loading admin portal" />
+    </div>
+  );
+}
+
+function PublicLayoutRoute() {
   return (
     <Layout>
       <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/classes" element={<ClassesPage />} />
-          <Route path="/trainers" element={<TrainersPage />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/gallery" element={<GalleryPage />} />
-          <Route path="/gear" element={<GearPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/trial" element={<TrialPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path={`/${clientEnv.adminPath}/*`} element={<AdminPlaceholderPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Outlet />
       </Suspense>
     </Layout>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayoutRoute />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/classes" element={<ClassesPage />} />
+        <Route path="/trainers" element={<TrainersPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/gallery" element={<GalleryPage />} />
+        <Route path="/gear" element={<GearPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/trial" element={<TrialPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      <Route
+        path={`/${clientEnv.adminPath}/*`}
+        element={
+          <Suspense fallback={<AdminFallback />}>
+            <AdminRoutes />
+          </Suspense>
+        }
+      />
+    </Routes>
   );
 }

@@ -1,4 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { mapAdminApiError } from '../src/lib/adminApi';
+import {
+  adminLoginSchema,
+  buildLeadWhatsAppLink,
+  createChangePasswordSchema,
+  formatIstDateOnly,
+  formatIstDateTime,
+  truncateText,
+} from '../src/lib/adminSchemas';
 import { filterKnownFieldErrors, mapApiError } from '../src/lib/api';
 import {
   addDaysToYmd,
@@ -344,5 +353,129 @@ describe('public form schemas & IST booking helpers', () => {
         turnstileToken: 'test-token',
       });
     }
+  });
+});
+
+describe('admin error mapping, auth schemas & lead helpers', () => {
+  it('maps admin login, change-password, 429 Retry-After, and session expiry errors safely', () => {
+    expect(mapAdminApiError(401, 'Invalid email or password', null, 'login')).toBe(
+      'Invalid email or password',
+    );
+    expect(mapAdminApiError(400, 'Validation failed', null, 'login')).toBe(
+      'Invalid email or password',
+    );
+    expect(mapAdminApiError(429, 'Too many attempts. Try again later.', 90, 'login')).toBe(
+      'Too many attempts. Please try again later. Wait about 2 minutes.',
+    );
+    expect(mapAdminApiError(429, 'Too many attempts. Try again later.', null, 'login')).toBe(
+      'Too many attempts. Please try again later.',
+    );
+
+    expect(
+      mapAdminApiError(401, 'Current password is incorrect', null, 'change-password'),
+    ).toBe('Current password is incorrect.');
+    expect(mapAdminApiError(401, 'Authentication required', null, 'change-password')).toBe(
+      'Your session has expired. Please log in again.',
+    );
+    expect(
+      mapAdminApiError(
+        400,
+        'Password is too common; choose a stronger passphrase',
+        null,
+        'change-password',
+      ),
+    ).toContain('too common');
+    expect(mapAdminApiError(400, 'Unexpected stack details', null, 'change-password')).toBe(
+      'Please check your password details and try again.',
+    );
+  });
+
+  it('validates admin login and change-password schemas according to server policy', () => {
+    expect(
+      adminLoginSchema.safeParse({
+        email: '  Admin@CombatCartel.example ',
+        password: 'some-password',
+      }).success,
+    ).toBe(true);
+    expect(
+      adminLoginSchema.safeParse({ email: 'bad-email', password: 'abc' }).success,
+    ).toBe(false);
+
+    const cpSchema = createChangePasswordSchema('owner@combatcartel.example');
+
+    expect(
+      cpSchema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'short',
+        confirmNewPassword: 'short',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      cpSchema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'owner@combatcartel.example',
+        confirmNewPassword: 'owner@combatcartel.example',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      cpSchema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'password1234',
+        confirmNewPassword: 'password1234',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      cpSchema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'old-strong-passphrase',
+        confirmNewPassword: 'old-strong-passphrase',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      cpSchema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'New!Unique#Passphrase99',
+        confirmNewPassword: 'Mismatch!Passphrase99',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      cpSchema.safeParse({
+        currentPassword: 'old-strong-passphrase',
+        newPassword: 'New!Unique#Passphrase99',
+        confirmNewPassword: 'New!Unique#Passphrase99',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('builds encoded WhatsApp lead links and returns null for invalid phone numbers', () => {
+    const url = buildLeadWhatsAppLink('+91 98765 43210', 'Aarav & Co');
+    expect(url).toBe(
+      'https://wa.me/919876543210?text=Hi%20Aarav%20%26%20Co%2C%20this%20is%20Combat%20Cartel%20reaching%20out%20about%20your%20request.',
+    );
+
+    expect(buildLeadWhatsAppLink('9876543210', 'Meera')).toContain('https://wa.me/919876543210');
+    expect(buildLeadWhatsAppLink('javascript:alert(1)', 'Attacker')).toBeNull();
+    expect(buildLeadWhatsAppLink('12345', 'Short')).toBeNull();
+  });
+
+  it('formats timestamps in Asia/Kolkata IST and truncates long text cleanly', () => {
+    const formatted = formatIstDateTime('2026-11-28T20:00:00.000Z');
+    expect(formatted).toContain('29 Nov 2026');
+    expect(formatted).toContain('IST');
+    expect(formatIstDateTime('not-a-date')).toBe('—');
+
+    expect(formatIstDateOnly('2026-12-01T00:00:00.000Z')).toContain('Dec 2026');
+    expect(formatIstDateOnly(null)).toBe('—');
+
+    expect(truncateText('Short note', 40)).toEqual({ text: 'Short note', isTruncated: false });
+    const long = truncateText('This is a long trial booking note that exceeds the preview width.', 25);
+    expect(long.isTruncated).toBe(true);
+    expect(long.text.endsWith('...')).toBe(true);
+    expect(long.text.length).toBeLessThanOrEqual(25);
   });
 });

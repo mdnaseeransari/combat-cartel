@@ -28,15 +28,42 @@ const SAFE_PUBLIC_400_MESSAGES: Record<string, string> = {
   'Selected class is not available.': 'Selected class is not available.',
 };
 
+export function parseRetryAfterSeconds(headerValue: string | null): number | null {
+  if (!headerValue) {
+    return null;
+  }
+  const trimmed = headerValue.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+  }
+  const targetMs = Date.parse(trimmed);
+  if (!Number.isNaN(targetMs)) {
+    const diffSeconds = Math.ceil((targetMs - Date.now()) / 1000);
+    return diffSeconds > 0 ? diffSeconds : null;
+  }
+  return null;
+}
+
 export class ApiError extends Error {
   readonly status: number | null;
   readonly fields?: Record<string, string>;
+  readonly retryAfterSeconds: number | null;
+  readonly isIncorrectCurrentPassword: boolean;
 
-  constructor(status: number | null, message: string, fields?: Record<string, string>) {
+  constructor(
+    status: number | null,
+    message: string,
+    fields?: Record<string, string>,
+    retryAfterSeconds: number | null = null,
+    isIncorrectCurrentPassword = false,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.fields = fields;
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.isIncorrectCurrentPassword = isIncorrectCurrentPassword;
   }
 }
 
@@ -95,6 +122,11 @@ export function filterKnownFieldErrors<TField extends string>(
 
 export interface ApiFetchOptions<T> extends Omit<RequestInit, 'credentials'> {
   schema?: ZodType<T>;
+  mapError?: (
+    status: number | null,
+    serverMessage: string | undefined,
+    retryAfterSeconds: number | null,
+  ) => string;
 }
 
 export async function apiFetch<T>(
@@ -105,7 +137,8 @@ export async function apiFetch<T>(
     throw new Error('API requests must use relative /api/ paths');
   }
 
-  const { schema, headers: rawHeaders, ...rest } = options;
+  const { schema, mapError, headers: rawHeaders, ...rest } = options;
+  const resolveError = mapError ?? ((s: number | null, m?: string) => mapApiError(s, m));
   const headers = new Headers(rawHeaders);
 
   if (rest.body !== undefined && !(rest.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -124,7 +157,7 @@ export async function apiFetch<T>(
       credentials: 'same-origin',
     });
   } catch {
-    throw new ApiError(null, mapApiError(null));
+    throw new ApiError(null, resolveError(null, undefined, null));
   }
 
   let parsedJson: unknown = null;
@@ -141,7 +174,16 @@ export async function apiFetch<T>(
     const errParsed = apiErrorPayloadSchema.safeParse(parsedJson);
     const serverMessage = errParsed.success ? errParsed.data.error : undefined;
     const fields = errParsed.success ? errParsed.data.fields : undefined;
-    throw new ApiError(response.status, mapApiError(response.status, serverMessage), fields);
+    const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get('Retry-After'));
+    const isIncorrectCurrentPassword =
+      response.status === 401 && serverMessage?.trim() === 'Current password is incorrect';
+    throw new ApiError(
+      response.status,
+      resolveError(response.status, serverMessage, retryAfterSeconds),
+      fields,
+      retryAfterSeconds,
+      isIncorrectCurrentPassword,
+    );
   }
 
   if (schema) {
