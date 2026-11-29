@@ -158,6 +158,9 @@ describe('GET /api/health', () => {
     expect(first.headers['x-frame-options']).toBe('DENY');
     expect(first.headers['x-content-type-options']).toBe('nosniff');
     expect(first.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(first.headers['strict-transport-security']).toBe('max-age=31536000');
+    expect(first.headers['strict-transport-security']).not.toContain('includeSubDomains');
+    expect(first.headers['strict-transport-security']).not.toContain('preload');
 
     const second = await request(app).get('/api/health').set('Host', 'localhost:4000');
     expect(second.status).toBe(200);

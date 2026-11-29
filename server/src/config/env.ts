@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import { decodeSslCaBase64 } from '../lib/dbConfig';
 
 dotenv.config({ quiet: true });
 
@@ -82,6 +83,20 @@ const rawEnvSchema = z
     DATABASE_URL: databaseUrlSchema,
     DATABASE_SSL: z.enum(['auto', 'require', 'disable']).default('auto'),
     DATABASE_SSL_REJECT_UNAUTHORIZED: booleanStringSchema.default(true),
+    DATABASE_SSL_CA: optionalNonEmptyString.transform((value, ctx) => {
+      if (!value) {
+        return undefined;
+      }
+      try {
+        return decodeSslCaBase64(value);
+      } catch (err) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: err instanceof Error ? err.message : 'Invalid DATABASE_SSL_CA certificate',
+        });
+        return z.NEVER;
+      }
+    }),
     CLIENT_ORIGIN: clientOriginSchema,
     ALLOWED_HOSTS: allowedHostsSchema,
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),

@@ -22,8 +22,11 @@ Combat Cartel/
 
 ## Prerequisites
 
-- **Node.js `>=20`** (see `.nvmrc`)
+- **Node.js `>=24.0.0 <25.0.0`** (Node.js 24 LTS; see `.nvmrc`)
 - **PostgreSQL** installed locally (used starting in Task 2)
+- **`pg_dump` / `pg_restore`** CLI tools (bundled with PostgreSQL) for encrypted manual backups
+
+> **Production Deployment:** Follow the complete step-by-step launch, hardening, domain DNS, backup/restore, and troubleshooting guide in [DEPLOY.md](DEPLOY.md). Blueprinted in [render.yaml](render.yaml) and [server/prisma/manual/supabase-hardening.sql](server/prisma/manual/supabase-hardening.sql).
 
 ---
 
@@ -69,8 +72,16 @@ npm --prefix server run db:migrate
 # 2. Seed [PLACEHOLDER] content (refuses non-localhost unless --allow-remote-db is passed)
 npm --prefix server run db:seed
 
+# 2b. Minimal production bootstrap (idempotent; inserts baseline SiteSetting + 2 real pricing plans only)
+# IMPORTANT: Replace the generic placeholder contact info & copy in Admin -> Site Settings immediately after first login.
+npm --prefix server run db:bootstrap
+
 # 3. Create the single admin user interactively (hidden password input; never pass via CLI/env)
 npm --prefix server run db:create-admin
+
+# 4. Encrypted backup & empty-DB restore (reads BACKUP_DATABASE_URL / RESTORE_DATABASE_URL from shell env only, never .env)
+npm --prefix server run db:backup
+npm --prefix server run db:restore -- /path/outside/repo/combat-cartel-YYYYMMDD-HHMMSSZ.dump.enc
 ```
 
 - `npm --prefix server run build` runs `prisma generate && tsc`, so clean checkouts (including Render builds) regenerate `server/src/generated/prisma` automatically.
@@ -134,5 +145,52 @@ All root scripts delegate to `/client` or `/server` with `npm --prefix`:
 - **Cloudinary Upload Cleanup Limitation:** Replacing or deleting a saved record deletes the previous asset in Cloudinary on the server. However, if an admin uploads an image via `POST /api/admin/uploads` and discards or leaves the form without saving, that abandoned upload remains unused in Cloudinary as a known minor limitation.
   - **Safe Post-Deploy Visitor IP Verification:** After deploying, trigger `6` rapid `POST` requests to `/api/public/trial-bookings` (or `/api/public/enquiries`) from your own network and confirm the 6th returns `429` (proving your visitor IP is isolated properly). Then test from a second separate IP (e.g. mobile data) and confirm it is **not** blocked by your first IP's limit (proving Render's proxy IP is not being shared across all visitors). Do not log full visitor IPs or form bodies. If Cloudflare is added in front later, revisit both `TRUST_PROXY_HOPS` and `ALLOWED_HOSTS`.
 - **Database Role & Migrations:** A restricted runtime PostgreSQL role is postponed until before launch and will be enabled by updating only `DATABASE_URL` in the Render dashboard. Never put production `DATABASE_URL` in local files. Production migrations are run **manually** by the owner after taking a database backup using `npx prisma migrate deploy` (never automatically at deploy time). Render's start command must ONLY start the server (`npm run start`).
-- **Remote DB Safety Guard:** `db:seed` and `db:create-admin` print the target host and refuse to run against non-`localhost`/`127.0.0.1` hosts unless you explicitly type `--allow-remote-db` each time (no default, no env-var bypass).
+- **Remote DB Safety Guard:** `db:seed`, `db:bootstrap`, `db:create-admin`, and remote `db:restore` print the target host and refuse non-`localhost`/`127.0.0.1` hosts unless you explicitly pass `--allow-remote-db`.
 - **Supply Chain:** Keep `package-lock.json` committed, install with `npm ci`, and enable GitHub **Dependabot security alerts**.
+
+---
+
+## Environment Variables Reference
+
+Never commit real secrets or `.env` files. Example formats below contain dummy placeholders only:
+
+### Backend API (`combat-cartel-api` / `/server`)
+
+| Variable | Secret? | Example Format |
+| :--- | :--- | :--- |
+| `NODE_VERSION` | No | `24` *(Render build runtime)* |
+| `NODE_ENV` | No | `production` |
+| `PORT` | No | `4000` *(Render sets automatically)* |
+| `DATABASE_URL` | **Yes** | `postgresql://app_runtime.<project-ref>:<PASSWORD>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres` |
+| `DATABASE_SSL` | No | `auto` *(local)* / `require` *(prod)* |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED` | No | `true` |
+| `DATABASE_SSL_CA` | **Optional CA PEM** | Base64 of Supabase Root CA certificate (`MII...`) |
+| `CLIENT_ORIGIN` | No | `https://www.example.com` |
+| `ALLOWED_HOSTS` | No | `www.example.com,combat-cartel-api.onrender.com` |
+| `TRUST_PROXY_HOPS` | No | `0` *(local)* / `2` *(Render)* |
+| `HASH_PEPPER` | **Yes** | 64-char hex (`crypto.randomBytes(32).toString('hex')`) |
+| `ADMIN_SESSION_IDLE_MINUTES` | No | `60` |
+| `ADMIN_SESSION_ABSOLUTE_HOURS` | No | `8` |
+| `TURNSTILE_SECRET_KEY` | **Yes** | `0x4AAAAAAA...` *(dummy dev test key in `.env.example`)* |
+| `CLOUDINARY_CLOUD_NAME` | No | `your-cloud-name` |
+| `CLOUDINARY_API_KEY` | No / Key | `123456789012345` |
+| `CLOUDINARY_API_SECRET` | **Yes** | `AbCdEfGh...` |
+| `CLOUDINARY_FOLDER` | No | `combat-cartel-dev` *(local)* / `combat-cartel` *(prod)* |
+
+### Static Frontend (`combat-cartel-web` / `/client` — Build Time Only)
+
+| Variable | Secret? | Example Format |
+| :--- | :--- | :--- |
+| `NODE_VERSION` | No | `24` *(Render build runtime)* |
+| `VITE_SITE_URL` | No | `https://www.example.com` |
+| `VITE_TURNSTILE_SITE_KEY` | No *(public)* | `0x4AAAAAAA...` *(dummy test sitekey in `.env.example`)* |
+| `VITE_ADMIN_PATH` | No | `admin` |
+| `VITE_SHOW_ADMIN_LINK` | No | `false` |
+
+### Manual Backup & Restore Scripts (`server/scripts/backup.ts`, `restore.ts` — Terminal Session Only)
+
+| Variable | Secret? | Example Format |
+| :--- | :--- | :--- |
+| `BACKUP_DATABASE_URL` | **Yes** | `postgresql://postgres.<project-ref>:<OWNER_PW>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=verify-full` |
+| `RESTORE_DATABASE_URL` | **Yes** | `postgresql://postgres:CHANGE_ME@localhost:5432/combat_cartel_restore_test` |
+| `BACKUP_DIR` | No | `C:\Backups\combat-cartel` *(must be outside repo)* |

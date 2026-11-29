@@ -19,6 +19,7 @@ const pool = new Pool(
     nodeEnv: env.NODE_ENV,
     sslMode: env.DATABASE_SSL,
     rejectUnauthorized: env.DATABASE_SSL_REJECT_UNAUTHORIZED,
+    ...(env.DATABASE_SSL_CA ? { sslCaPem: env.DATABASE_SSL_CA } : {}),
   }),
 );
 

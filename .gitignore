@@ -12,8 +12,11 @@ coverage/
 *.sql
 !server/prisma/migrations/
 !server/prisma/migrations/**
+!server/prisma/manual/supabase-hardening.sql
 server/src/generated/
 *.dump
 *.bak
 *.gpg
+*.enc
+*.dump.enc
 backups/

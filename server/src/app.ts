@@ -63,7 +63,7 @@ export function createApp(deps: AppDependencies) {
       frameguard: { action: 'deny' },
       hsts: {
         maxAge: 31536000,
-        includeSubDomains: true,
+        includeSubDomains: false,
         preload: false,
       },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },

@@ -1,0 +1,107 @@
+# Render Blueprint for Combat Cartel (manual deployments after manual DB migrations)
+# Note on Render static sites: static sites are served via Render's global CDN and do not accept a `region` property.
+# Only the backend Node web service uses `region: singapore` and `plan: free`.
+
+services:
+  - type: web
+    name: combat-cartel-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Secrets: fill manually in the Render Dashboard (never commit real values)
+      - key: DATABASE_URL
+        sync: false
+      - key: HASH_PEPPER
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Optional base64-encoded PEM CA certificate from Supabase SSL settings (set in Dashboard if needed)
+      - key: DATABASE_SSL_CA
+        sync: false
+      # Database TLS verification
+      - key: DATABASE_SSL
+        value: require
+      - key: DATABASE_SSL_REJECT_UNAUTHORIZED
+        value: "true"
+      # Replace <YOUR_WWW_DOMAIN> and confirm <YOUR_API_SUBDOMAIN>.onrender.com after service creation
+      - key: CLIENT_ORIGIN
+        value: https://www.<YOUR_DOMAIN>
+      - key: ALLOWED_HOSTS
+        value: www.<YOUR_DOMAIN>,combat-cartel-api.onrender.com
+      # Starting value for Render proxy layers; verify after deploy (see DEPLOY.md)
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: CLOUDINARY_FOLDER
+        value: combat-cartel
+      - key: ADMIN_SESSION_IDLE_MINUTES
+        value: "60"
+      - key: ADMIN_SESSION_ABSOLUTE_HOURS
+        value: "8"
+
+  - type: web
+    name: combat-cartel-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_SITE_URL
+        value: https://www.<YOUR_DOMAIN>
+      - key: VITE_TURNSTILE_SITE_KEY
+        sync: false
+      - key: VITE_ADMIN_PATH
+        value: admin
+      - key: VITE_SHOW_ADMIN_LINK
+        value: "false"
+    routes:
+      # 1. Proxy /api/* to the backend service first so /api requests never hit the SPA fallback
+      # Replace combat-cartel-api.onrender.com with your actual Render backend hostname if different
+      - type: rewrite
+        source: /api/*
+        destination: https://combat-cartel-api.onrender.com/api/*
+      # 2. SPA fallback for React Router public and admin client routes
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Exact static-site production security headers from docs/security-headers.md
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.google.com; img-src 'self' data: blob: https://res.cloudinary.com; style-src 'self'; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: Strict-Transport-Security
+        value: "max-age=31536000; includeSubDomains"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY

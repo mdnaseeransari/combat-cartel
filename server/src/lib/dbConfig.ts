@@ -11,6 +11,37 @@ export interface DbPoolOptionsInput {
   nodeEnv: 'development' | 'test' | 'production';
   sslMode?: DatabaseSslMode;
   rejectUnauthorized?: boolean;
+  sslCaPem?: string;
+}
+
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+
+export function decodeSslCaBase64(rawBase64: string): string {
+  const normalized = rawBase64.replace(/\s+/g, '');
+  if (!normalized || normalized.length % 4 !== 0 || !BASE64_PATTERN.test(normalized)) {
+    throw new Error(
+      'DATABASE_SSL_CA must be a valid base64-encoded PEM certificate containing -----BEGIN CERTIFICATE-----',
+    );
+  }
+
+  const decoded = Buffer.from(normalized, 'base64').toString('utf8').trim();
+  if (
+    !decoded.includes('-----BEGIN CERTIFICATE-----') ||
+    !decoded.includes('-----END CERTIFICATE-----')
+  ) {
+    throw new Error(
+      'DATABASE_SSL_CA must decode to a PEM certificate containing -----BEGIN CERTIFICATE----- and -----END CERTIFICATE-----',
+    );
+  }
+
+  return decoded;
+}
+
+export function decodeSslCaFromEnv(rawValue?: string): string | undefined {
+  if (!rawValue || rawValue.trim() === '') {
+    return undefined;
+  }
+  return decodeSslCaBase64(rawValue);
 }
 
 export function parseDatabaseHost(databaseUrl: string): string {
@@ -46,6 +77,7 @@ export function resolvePgSslConfig(
 ): PoolConfig['ssl'] {
   const sslMode = options.sslMode ?? 'auto';
   const rejectUnauthorized = options.rejectUnauthorized ?? true;
+  const sslCaPem = options.sslCaPem;
 
   if (sslMode === 'disable') {
     return false;
@@ -55,11 +87,16 @@ export function resolvePgSslConfig(
     return false;
   }
 
-  if (sslMode === 'require' || options.nodeEnv === 'production') {
-    return { rejectUnauthorized };
+  const sslObject: { rejectUnauthorized: boolean; ca?: string } = { rejectUnauthorized };
+  if (sslCaPem) {
+    sslObject.ca = sslCaPem;
   }
 
-  return { rejectUnauthorized };
+  if (sslMode === 'require' || options.nodeEnv === 'production') {
+    return sslObject;
+  }
+
+  return sslObject;
 }
 
 export function getDbPoolOptionsFromEnv(
@@ -70,11 +107,13 @@ export function getDbPoolOptionsFromEnv(
     rawMode === 'require' || rawMode === 'disable' ? rawMode : 'auto';
   const rawReject = envMap['DATABASE_SSL_REJECT_UNAUTHORIZED']?.trim().toLowerCase();
   const rejectUnauthorized = rawReject === 'false' ? false : true;
+  const sslCaPem = decodeSslCaFromEnv(envMap['DATABASE_SSL_CA']);
 
   return {
     nodeEnv: envMap['NODE_ENV'] === 'production' ? 'production' : 'development',
     sslMode,
     rejectUnauthorized,
+    ...(sslCaPem ? { sslCaPem } : {}),
   };
 }
 
