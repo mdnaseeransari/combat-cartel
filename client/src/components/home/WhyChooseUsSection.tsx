@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useDelayedLoading, useHighlights } from '../../hooks/usePublicApi';
-import { SafeImage } from '../SafeImage';
 import { Card } from '../ui/Card';
 import { Container } from '../ui/Container';
 import { ErrorState } from '../ui/ErrorState';
+import { Reveal } from '../ui/Reveal';
 import { SectionHeading } from '../ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../ui/Skeleton';
 
@@ -17,24 +17,31 @@ export function WhyChooseUsSection() {
   const activeId = selectedId === undefined ? (items[0]?.id ?? null) : selectedId;
 
   return (
-    <section className="border-b border-border bg-surface py-14">
-      <Container className="space-y-8">
-        <SectionHeading
-          eyebrow="Why Choose Us"
-          title="Built For Real Progress"
-          highlightWord="Progress"
-        />
+    <section className="border-b border-text/10 bg-surface py-12 sm:py-16">
+      <Container className="space-y-6">
+        <Reveal>
+          <div className="space-y-2.5">
+            <SectionHeading
+              eyebrow="Why Choose Us"
+              title="Built For Real Progress"
+              highlightWord="Progress"
+            />
+            <p className="max-w-2xl text-base font-normal leading-relaxed text-text-muted">
+              Structured coaching standards designed for steady skill progression and safe sparring.
+            </p>
+          </div>
+        </Reveal>
 
         {isLoading ? (
           <div className="space-y-4">
-            <div className="grid items-start gap-8 lg:grid-cols-2">
-              <Skeleton className="aspect-[4/3] w-full rounded-xl" label="Loading gym image" />
-              <div className="space-y-3">
-                <Skeleton className="h-28 w-full rounded-xl" label="Loading highlight detail" />
-                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
-                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
-                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
-                <Skeleton className="h-14 w-full rounded-xl" label="Loading highlight item" />
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <Skeleton className="aspect-[4/3] w-full rounded-lg" label="Loading gym image" />
+              <div className="space-y-2">
+                <Skeleton className="h-24 w-full rounded-lg" label="Loading highlight detail" />
+                <Skeleton className="h-12 w-full rounded-lg" label="Loading highlight item" />
+                <Skeleton className="h-12 w-full rounded-lg" label="Loading highlight item" />
+                <Skeleton className="h-12 w-full rounded-lg" label="Loading highlight item" />
+                <Skeleton className="h-12 w-full rounded-lg" label="Loading highlight item" />
               </div>
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
@@ -49,59 +56,65 @@ export function WhyChooseUsSection() {
             <p className="text-sm text-text-muted">No highlights available right now.</p>
           </Card>
         ) : (
-          <div className="grid items-start gap-8 lg:grid-cols-2">
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-bg">
-              <SafeImage
-                src="/placeholders/gallery-1.svg"
-                alt="Combat Cartel training mats and facility"
-                width={800}
-                height={600}
-                className="h-full w-full object-cover"
-              />
-            </div>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Reveal delayIndex={0}>
+              <div
+                role="img"
+                aria-label="Combat Cartel training mats and facility"
+                className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-primary)_14%,var(--color-surface-elevated))_0%,var(--color-bg)_78%)] shadow-lg shadow-bg/50"
+              >
+                <span className="select-none px-4 text-center font-display text-xl sm:text-2xl tracking-[0.24em] text-primary/45 uppercase">
+                  [ COMBAT CARTEL ]
+                </span>
+              </div>
+            </Reveal>
 
-            <div className="space-y-3">
-              {items.map((item) => {
-                const isOpen = activeId === item.id;
-                const buttonId = `highlight-btn-${item.id}`;
-                const panelId = `highlight-panel-${item.id}`;
+            <Reveal delayIndex={1}>
+              <div className="divide-y divide-text/10 border-b border-text/10">
+                {items.map((item) => {
+                  const isOpen = activeId === item.id;
+                  const buttonId = `highlight-btn-${item.id}`;
+                  const panelId = `highlight-panel-${item.id}`;
 
-                return (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-border bg-bg overflow-hidden"
-                  >
-                    <h3>
-                      <button
-                        id={buttonId}
-                        type="button"
-                        aria-expanded={isOpen}
-                        aria-controls={panelId}
-                        onClick={() => setSelectedId(isOpen ? null : item.id)}
-                        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-medium text-text hover:bg-surface-elevated transition-colors"
-                      >
-                        <span>{item.title}</span>
-                        <ChevronDown
-                          className={`h-4 w-4 shrink-0 text-primary transition-transform ${
-                            isOpen ? 'rotate-180' : ''
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </h3>
+                  return (
                     <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={buttonId}
-                      hidden={!isOpen}
-                      className="border-t border-border px-5 py-4 text-sm text-text-muted"
+                      key={item.id}
+                      className={`transition-[padding,border-color] duration-150 ${
+                        isOpen ? 'border-l-4 border-l-primary pl-4' : 'pl-0'
+                      }`}
                     >
-                      {item.text}
+                      <h3>
+                        <button
+                          id={buttonId}
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => setSelectedId(isOpen ? null : item.id)}
+                          className="flex min-h-[44px] w-full items-center justify-between gap-4 py-3.5 text-left text-base font-semibold text-text transition-colors duration-150 hover:text-primary cursor-pointer"
+                        >
+                          <span>{item.title}</span>
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 text-primary transition-transform duration-200 ${
+                              isOpen ? 'rotate-180' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </h3>
+                      <div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={buttonId}
+                        hidden={!isOpen}
+                        className="page-transition-enter-a pb-4 text-base font-normal leading-relaxed text-text-muted"
+                      >
+                        {item.text}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </Reveal>
           </div>
         )}
       </Container>

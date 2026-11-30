@@ -5,6 +5,7 @@ import { PricingCard } from '../PricingCard';
 import { Card } from '../ui/Card';
 import { Container } from '../ui/Container';
 import { ErrorState } from '../ui/ErrorState';
+import { Reveal } from '../ui/Reveal';
 import { SectionHeading } from '../ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../ui/Skeleton';
 
@@ -13,28 +14,38 @@ export function PricingPreviewSection() {
   const isSlowLoading = useDelayedLoading(isLoading);
 
   return (
-    <section className="border-b border-border bg-bg py-14">
-      <Container className="space-y-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <SectionHeading
-            eyebrow="Memberships"
-            title="Simple Monthly Plans"
-            highlightWord="Plans"
-          />
-          <Link
-            to="/pricing"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-text transition-colors"
-          >
-            <span>Compare membership plans</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+    <section className="border-b border-text/10 bg-bg py-12 sm:py-16">
+      <Container className="space-y-6">
+        <Reveal>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-3">
+              <SectionHeading
+                eyebrow="Memberships"
+                title="Simple Monthly Plans"
+                highlightWord="Plans"
+              />
+              <p className="max-w-2xl text-base font-normal leading-relaxed text-text-muted">
+                Transparent monthly training options with coaching included from day one.
+              </p>
+            </div>
+            <Link
+              to="/pricing"
+              className="group inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-primary transition-colors duration-150 hover:text-text"
+            >
+              <span>Compare membership plans</span>
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+        </Reveal>
 
         {isLoading ? (
           <div className="space-y-4">
             <div className="grid gap-6 md:grid-cols-2">
-              <Skeleton className="h-[23rem] w-full rounded-xl" label="Loading membership plan" />
-              <Skeleton className="h-[23rem] w-full rounded-xl" label="Loading membership plan" />
+              <Skeleton className="h-[23rem] w-full rounded-md" label="Loading membership plan" />
+              <Skeleton className="h-[23rem] w-full rounded-md" label="Loading membership plan" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
@@ -49,8 +60,10 @@ export function PricingPreviewSection() {
           </Card>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {plans.map((plan) => (
-              <PricingCard key={plan.id} plan={plan} />
+            {plans.map((plan, index) => (
+              <Reveal key={plan.id} delayIndex={index} className="h-full">
+                <PricingCard plan={plan} />
+              </Reveal>
             ))}
           </div>
         )}

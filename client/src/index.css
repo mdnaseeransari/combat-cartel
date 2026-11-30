@@ -96,6 +96,13 @@
   --scrollbar-track: var(--color-bg);
   --scrollbar-thumb: color-mix(in srgb, var(--color-primary) 75%, var(--color-bg));
   --scrollbar-thumb-hover: var(--color-primary);
+
+  --panel-bg: var(--color-surface);
+  --nav-scrolled-bg: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  --panel-border: color-mix(in srgb, var(--color-text) 10%, transparent);
+  --panel-border-top: color-mix(in srgb, var(--color-text) 10%, transparent);
+  --panel-border-strong: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  --panel-shadow: 0 10px 25px -5px color-mix(in srgb, var(--color-bg) 50%, transparent);
 }
 
 @layer base {
@@ -185,5 +192,152 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+
+    .reveal {
+      transform: none !important;
+    }
   }
+}
+
+@layer components {
+  .solid-panel {
+    background-color: var(--color-surface);
+    box-shadow: var(--panel-shadow);
+  }
+
+  .glass-navbar {
+    background-color: var(--color-bg);
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .glass-navbar--scrolled {
+    background-color: var(--nav-scrolled-bg);
+    border-bottom-color: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    transition:
+      opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal--visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .reveal-delay-0 {
+    transition-delay: 0ms;
+  }
+
+  .reveal-delay-1 {
+    transition-delay: 45ms;
+  }
+
+  .reveal-delay-2 {
+    transition-delay: 90ms;
+  }
+
+  .reveal-delay-3 {
+    transition-delay: 135ms;
+  }
+
+  @keyframes page-enter-a {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes page-enter-b {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .page-transition-enter-a {
+    animation: page-enter-a 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .page-transition-enter-b {
+    animation: page-enter-b 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+    }
+
+    .page-transition-enter-a,
+    .page-transition-enter-b {
+      transform: none !important;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-navbar--scrolled {
+      background-color: var(--color-bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .solid-panel,
+    .glass-navbar,
+    .glass-navbar--scrolled {
+      background-color: Canvas;
+      border-color: ButtonBorder;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* Public form input depth and sharp focus via classes/scope only */
+  #main-content form input:not([type="checkbox"]):not([type="radio"]),
+  #main-content form select,
+  #main-content form textarea {
+    background-color: var(--color-bg);
+    border-color: var(--panel-border);
+    transition:
+      border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  #main-content form input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled),
+  #main-content form select:hover:not(:disabled),
+  #main-content form textarea:hover:not(:disabled) {
+    border-color: var(--panel-border-strong);
+  }
+
+  #main-content form input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+  #main-content form select:focus-visible,
+  #main-content form textarea:focus-visible {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 28%, transparent);
+  }
+}
+
+@view-transition {
+  navigation: auto;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { clientEnv } from '../../lib/env';
@@ -27,6 +27,18 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const wasOpenRef = useRef(false);
+  const [scrolled, setScrolled] = useState(
+    () => typeof window !== 'undefined' && window.scrollY > 12,
+  );
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) {
@@ -98,19 +110,21 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur">
+      <header className={`sticky top-0 z-40 glass-navbar ${scrolled ? 'glass-navbar--scrolled' : ''}`}>
         <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
           <Logo />
 
-          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-5">
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-6">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `text-sm font-medium transition-colors ${
-                    isActive ? 'text-primary' : 'text-text-muted hover:text-text'
+                  `relative py-1 text-sm font-medium transition-colors duration-150 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-primary after:transition-transform after:duration-150 ${
+                    isActive
+                      ? 'text-text after:scale-x-100'
+                      : 'text-text-muted hover:text-text after:scale-x-0 hover:after:scale-x-50'
                   }`
                 }
               >
@@ -121,8 +135,10 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
               <NavLink
                 to={`/${clientEnv.adminPath}`}
                 className={({ isActive }) =>
-                  `text-sm font-medium transition-colors ${
-                    isActive ? 'text-primary' : 'text-text-muted hover:text-text'
+                  `relative py-1 text-sm font-medium transition-colors duration-150 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-primary after:transition-transform after:duration-150 ${
+                    isActive
+                      ? 'text-text after:scale-x-100'
+                      : 'text-text-muted hover:text-text after:scale-x-0 hover:after:scale-x-50'
                   }`
                 }
               >
@@ -134,7 +150,7 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Button
               to="/trial"
-              className="whitespace-nowrap px-3 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm"
+              className="whitespace-nowrap px-3.5 py-2 text-xs sm:px-5 sm:py-2 sm:text-sm"
             >
               <span className="sm:hidden">Free Trial</span>
               <span className="hidden sm:inline">Book Free Trial</span>
@@ -143,7 +159,7 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
             <button
               ref={menuButtonRef}
               type="button"
-              className="inline-flex lg:hidden items-center justify-center rounded-md border border-border p-2 text-text hover:bg-surface"
+              className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-md bg-surface-elevated text-text transition-colors duration-150 hover:bg-surface hover:text-primary active:scale-95 cursor-pointer"
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-drawer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -178,7 +194,7 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
                 type="button"
                 onClick={() => onMobileOpenChange(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface text-text hover:bg-surface-elevated"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-surface-elevated text-text hover:bg-surface hover:text-primary"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -192,10 +208,10 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
                   end={item.to === '/'}
                   onClick={() => onMobileOpenChange(false)}
                   className={({ isActive }) =>
-                    `flex min-h-[44px] items-center rounded-md px-4 py-3 text-base font-medium transition-colors ${
+                    `flex min-h-[44px] items-center rounded-md px-4 py-2.5 text-base font-semibold transition-colors duration-150 ${
                       isActive
-                        ? 'bg-surface-elevated text-primary'
-                        : 'text-text hover:bg-surface hover:text-primary'
+                        ? 'bg-surface-elevated border-l-4 border-l-primary text-text'
+                        : 'text-text-muted hover:bg-surface hover:text-text'
                     }`
                   }
                 >
@@ -207,10 +223,10 @@ export function Navbar({ mobileOpen, onMobileOpenChange }: NavbarProps) {
                   to={`/${clientEnv.adminPath}`}
                   onClick={() => onMobileOpenChange(false)}
                   className={({ isActive }) =>
-                    `flex min-h-[44px] items-center rounded-md px-4 py-3 text-base font-medium transition-colors ${
+                    `flex min-h-[44px] items-center rounded-md px-4 py-2.5 text-base font-semibold transition-colors duration-150 ${
                       isActive
-                        ? 'bg-surface-elevated text-primary'
-                        : 'text-text hover:bg-surface hover:text-primary'
+                        ? 'bg-surface-elevated border-l-4 border-l-primary text-text'
+                        : 'text-text-muted hover:bg-surface hover:text-text'
                     }`
                   }
                 >

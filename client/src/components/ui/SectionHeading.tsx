@@ -20,10 +20,13 @@ export function SectionHeading({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">{eyebrow}</p>
+      <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-accent uppercase">
+        <span aria-hidden="true" className="h-0.5 w-5 bg-accent" />
+        <span>{eyebrow}</span>
+      </p>
       <HeadingTag
         tabIndex={tabIndex}
-        className="font-display text-4xl sm:text-5xl tracking-wide text-text uppercase outline-none"
+        className="font-display text-3xl sm:text-4xl leading-[1.05] tracking-wide text-text uppercase outline-none"
       >
         {words.map((word, index) => {
           const isHighlighted =
