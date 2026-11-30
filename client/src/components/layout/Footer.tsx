@@ -34,23 +34,27 @@ export function Footer({ inert = false }: { inert?: boolean }) {
   return (
     <footer
       inert={inert}
-      className="border-t border-border bg-surface pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
+      className="relative border-t border-border bg-surface/90 pt-14 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-14"
     >
-      <Container className="grid gap-8 md:grid-cols-3">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px surface-divider-glow"
+      />
+      <Container className="grid gap-10 md:grid-cols-3">
         <div className="space-y-3">
           <Logo />
-          <p className="text-sm text-text-muted">
+          <p className="max-w-xs text-sm leading-relaxed text-text-muted">
             {settings?.tagline ?? '[PLACEHOLDER] MMA & Combat Conditioning Gym'}
           </p>
           <DelayedLoadingBanner visible={isSlowLoading} />
         </div>
 
-        <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-2 text-sm">
+        <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
           {FOOTER_LINKS.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="text-text-muted hover:text-text transition-colors"
+              className="py-0.5 text-text-muted transition-colors duration-200 hover:text-text"
             >
               {item.label}
             </Link>
@@ -58,7 +62,7 @@ export function Footer({ inert = false }: { inert?: boolean }) {
           {clientEnv.showAdminLink ? (
             <Link
               to={`/${clientEnv.adminPath}`}
-              className="text-text-muted hover:text-text transition-colors"
+              className="py-0.5 text-text-muted transition-colors duration-200 hover:text-text"
             >
               Login
             </Link>

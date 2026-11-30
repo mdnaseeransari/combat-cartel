@@ -11,31 +11,36 @@ export function PrivacyPage() {
         description="Draft privacy notice describing how Combat Cartel handles trial bookings and enquiries."
         canonicalPath="/privacy"
       />
-      <Container className="py-14 space-y-8">
-        <div className="space-y-4">
-          <SectionHeading
-            as="h1"
-            tabIndex={-1}
-            eyebrow="Draft Policy"
-            title="Privacy Notice"
-            highlightWord="Privacy"
-          />
-          <div
-            role="note"
-            className="rounded-lg border border-accent/60 bg-surface-elevated p-4 text-sm text-text"
-          >
-            <p className="font-semibold text-accent uppercase tracking-wide">
-              Draft for Owner Review
-            </p>
-            <p className="mt-1 text-text-muted">
-              This Privacy Notice is a draft template. Replace every{' '}
-              <code className="text-text">[PLACEHOLDER]</code> section with your confirmed business
-              and retention details and have it reviewed before publishing.
-            </p>
+      <section className="relative overflow-hidden py-20 sm:py-28">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-primary/10 blur-3xl"
+        />
+        <Container className="relative max-w-4xl space-y-10">
+          <div className="space-y-5">
+            <SectionHeading
+              as="h1"
+              tabIndex={-1}
+              eyebrow="Draft Policy"
+              title="Privacy Notice"
+              highlightWord="Privacy"
+            />
+            <div
+              role="note"
+              className="rounded-xl bg-surface/65 backdrop-blur-xl border border-text/5 border-t-text/15 border-l-2 border-l-accent p-5 text-sm shadow-xl shadow-bg/90 ring-1 ring-inset ring-text/10"
+            >
+              <p className="font-semibold text-accent uppercase tracking-wide">
+                Draft for Owner Review
+              </p>
+              <p className="mt-1.5 leading-relaxed text-text-muted">
+                This Privacy Notice is a draft template. Replace every{' '}
+                <code className="text-text">[PLACEHOLDER]</code> section with your confirmed business
+                and retention details and have it reviewed before publishing.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <Card className="space-y-6 text-sm leading-relaxed text-text-muted">
+          <Card className="space-y-7 bg-surface/65 backdrop-blur-xl border border-text/5 border-t-text/15 p-6 sm:p-8 text-base leading-relaxed text-text-muted shadow-2xl shadow-bg/95 ring-1 ring-inset ring-text/10">
           <section className="space-y-2">
             <h2 className="font-display text-2xl tracking-wide uppercase text-text">
               1. Who We Are
@@ -122,8 +127,9 @@ export function PrivacyPage() {
               <strong className="text-text">[PLACEHOLDER: Owner Name / Privacy Email / Phone]</strong>.
             </p>
           </section>
-        </Card>
-      </Container>
+          </Card>
+        </Container>
+      </section>
     </>
   );
 }

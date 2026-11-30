@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
@@ -11,7 +11,25 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   const isFirstRender = useRef(true);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const transitionCountRef = useRef(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (isFirstRender.current) {
+      return;
+    }
+
+    const main = mainRef.current;
+    if (!main) {
+      return;
+    }
+
+    transitionCountRef.current += 1;
+    const isOdd = transitionCountRef.current % 2 === 1;
+    main.classList.remove('page-transition-enter-a', 'page-transition-enter-b');
+    main.classList.add(isOdd ? 'page-transition-enter-a' : 'page-transition-enter-b');
+  }, [pathname]);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -36,7 +54,13 @@ export function Layout({ children }: LayoutProps) {
 
       <Navbar mobileOpen={mobileOpen} onMobileOpenChange={setMobileOpen} />
 
-      <main id="main-content" tabIndex={-1} inert={mobileOpen} className="flex-1 outline-none">
+      <main
+        ref={mainRef}
+        id="main-content"
+        tabIndex={-1}
+        inert={mobileOpen}
+        className="flex-1 outline-none"
+      >
         {children}
       </main>
 

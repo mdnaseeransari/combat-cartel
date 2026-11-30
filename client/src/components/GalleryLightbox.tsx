@@ -97,7 +97,7 @@ export function GalleryLightbox({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto max-h-[92vh] w-[min(94vw,56rem)] rounded-xl border border-border bg-surface p-4 text-text shadow-2xl backdrop:bg-black/80"
+      className="glass-dialog m-auto max-h-[92vh] w-[min(94vw,56rem)] rounded-xl p-4 sm:p-5 text-text backdrop:bg-black/80"
     >
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
@@ -108,7 +108,7 @@ export function GalleryLightbox({
             type="button"
             onClick={onClose}
             aria-label="Close image viewer"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-bg text-text transition-colors hover:bg-surface-elevated cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg/85 text-text transition-[background-color,border-color,transform] duration-150 hover:border-primary/60 hover:bg-surface-elevated active:scale-95 cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -134,7 +134,7 @@ export function GalleryLightbox({
                 type="button"
                 onClick={() => onSelectIndex((activeIndex - 1 + images.length) % images.length)}
                 aria-label="Previous image"
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-elevated cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-border bg-bg/85 px-3.5 py-2 text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-primary/60 hover:bg-surface-elevated active:scale-95 cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 Prev
@@ -143,7 +143,7 @@ export function GalleryLightbox({
                 type="button"
                 onClick={() => onSelectIndex((activeIndex + 1) % images.length)}
                 aria-label="Next image"
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-elevated cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-border bg-bg/85 px-3.5 py-2 text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-primary/60 hover:bg-surface-elevated active:scale-95 cursor-pointer"
               >
                 Next
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

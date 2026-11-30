@@ -12,10 +12,10 @@ interface PricingCardProps {
 export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
   return (
     <Card
-      className={`flex h-full flex-col justify-between gap-6 ${
+      className={`flex h-full flex-col justify-between gap-6 hover:-translate-y-0.5 ${
         plan.isHighlighted
-          ? 'border-accent/80 shadow-[0_0_28px_rgba(242,116,32,0.22)]'
-          : ''
+          ? 'pricing-card--highlighted'
+          : 'hover:border-primary/45'
       }`}
     >
       <div className="space-y-4">
