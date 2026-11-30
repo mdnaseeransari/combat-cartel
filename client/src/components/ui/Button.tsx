@@ -32,13 +32,13 @@ export type ButtonProps = LinkButtonProps | AnchorButtonProps | NativeButtonProp
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent text-text-on-accent hover:bg-accent-hover border border-transparent font-semibold',
+    'bg-accent text-text-on-accent hover:bg-accent-hover border border-transparent font-semibold shadow-lg shadow-bg/40',
   secondary:
-    'bg-transparent text-text border border-primary/60 hover:bg-surface-elevated font-semibold',
+    'bg-transparent text-text border border-text/25 hover:border-primary hover:bg-surface-elevated font-semibold',
 };
 
 const BASE_CLASSES =
-  'inline-flex items-center justify-center gap-2 rounded-md px-5 py-2.5 text-sm tracking-wide transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm tracking-wide transition-[color,background-color,border-color,transform] duration-200 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none';
 
 export function Button(props: ButtonProps) {
   const variant = props.variant ?? 'primary';

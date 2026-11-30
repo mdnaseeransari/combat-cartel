@@ -1,27 +1,26 @@
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Container } from '../ui/Container';
+import { Reveal } from '../ui/Reveal';
 
 export function CtaBandSection() {
   return (
-    <section className="bg-bg py-14">
+    <section className="bg-bg py-16 sm:py-24">
       <Container>
-        <Card className="flex flex-col items-start justify-between gap-6 border-primary/40 bg-surface-elevated sm:flex-row sm:items-center">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase">
+        <Reveal>
+          <Card className="flex flex-col items-center gap-6 rounded-[32px] bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--color-primary)_14%,transparent),transparent_65%),var(--color-surface)] px-6 py-12 sm:px-12 sm:py-16 text-center">
+            <p className="text-xs font-semibold tracking-[0.18em] text-accent uppercase">
               First Session
             </p>
-            <h2 className="font-display text-4xl tracking-wide uppercase text-text">
-              Ready to start?
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.98] tracking-wide uppercase text-text">
+              Ready To <span className="text-accent">Start?</span>
             </h2>
-            <p className="text-sm text-text-muted">
+            <p className="max-w-xl text-sm sm:text-base leading-relaxed text-text-muted">
               Step onto the mat and experience a coach-led session before you join.
             </p>
-          </div>
-          <Button to="/trial" className="shrink-0">
-            Book Free Trial
-          </Button>
-        </Card>
+            <Button to="/trial">Book Free Trial</Button>
+          </Card>
+        </Reveal>
       </Container>
     </section>
   );

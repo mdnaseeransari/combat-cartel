@@ -7,6 +7,7 @@ import { SafeImage } from '../SafeImage';
 import { Card } from '../ui/Card';
 import { Container } from '../ui/Container';
 import { ErrorState } from '../ui/ErrorState';
+import { Reveal } from '../ui/Reveal';
 import { SectionHeading } from '../ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../ui/Skeleton';
 
@@ -29,11 +30,13 @@ export function ClassesCarouselSection() {
 
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
   const syncButtons = useCallback(() => {
     if (!emblaApi) return;
     setCanPrev(emblaApi.canScrollPrev());
     setCanNext(emblaApi.canScrollNext());
+    setSelectedIndex(emblaApi.selectedScrollSnap());
   }, [emblaApi]);
 
   useEffect(() => {
@@ -57,43 +60,51 @@ export function ClassesCarouselSection() {
   };
 
   return (
-    <section className="border-b border-border bg-bg py-14">
-      <Container className="space-y-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <SectionHeading
-            eyebrow="Disciplines"
-            title="Training Programs"
-            highlightWord="Programs"
-          />
+    <section className="border-b border-border bg-bg py-16 sm:py-24">
+      <Container className="space-y-10">
+        <Reveal>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-3">
+              <SectionHeading
+                eyebrow="Disciplines"
+                title="Training Programs"
+                highlightWord="Programs"
+                highlightTone="accent"
+              />
+              <p className="max-w-xl text-sm sm:text-base text-text-muted">
+                Structured technical sessions across striking, grappling, and fight conditioning.
+              </p>
+            </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={scrollPrev}
-              disabled={!canPrev}
-              aria-label="Previous classes"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-text hover:bg-surface-elevated disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={scrollNext}
-              disabled={!canNext}
-              aria-label="Next classes"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-text hover:bg-surface-elevated disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={scrollPrev}
+                disabled={!canPrev}
+                aria-label="Previous classes"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-text hover:bg-surface-elevated hover:border-primary/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={scrollNext}
+                disabled={!canNext}
+                aria-label="Next classes"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-text hover:bg-surface-elevated hover:border-primary/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        </div>
+        </Reveal>
 
         {isLoading ? (
           <div className="space-y-4">
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-[25rem] sm:h-[24rem] w-full rounded-xl" label="Loading class card" />
-              <Skeleton className="h-[25rem] sm:h-[24rem] w-full rounded-xl hidden sm:block" label="Loading class card" />
-              <Skeleton className="h-[25rem] sm:h-[24rem] w-full rounded-xl hidden lg:block" label="Loading class card" />
+              <Skeleton className="h-[380px] sm:h-[430px] w-full rounded-[28px]" label="Loading class card" />
+              <Skeleton className="h-[380px] sm:h-[430px] w-full rounded-[28px] hidden sm:block" label="Loading class card" />
+              <Skeleton className="h-[380px] sm:h-[430px] w-full rounded-[28px] hidden lg:block" label="Loading class card" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
@@ -107,49 +118,66 @@ export function ClassesCarouselSection() {
             <p className="text-sm text-text-muted">No classes are currently listed.</p>
           </Card>
         ) : (
-          <div
-            role="region"
-            aria-roledescription="carousel"
-            aria-label="Training classes"
-            className="overflow-hidden"
-            ref={emblaRef}
-          >
-            <div className="flex gap-5">
-              {classes.map((cls) => (
-                <div
-                  key={cls.id}
-                  className="min-w-0 flex-[0_0_85%] sm:flex-[0_0_48%] lg:flex-[0_0_32%]"
-                >
-                  <Card className="flex h-full flex-col justify-between gap-4 p-4">
-                    <div className="space-y-3">
-                      <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-bg">
+          <Reveal delayIndex={1}>
+            <div
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Training classes"
+              className="overflow-hidden"
+              ref={emblaRef}
+            >
+              <div className="flex gap-5 sm:gap-6">
+                {classes.map((cls, index) => {
+                  const isActive = index === selectedIndex;
+
+                  return (
+                    <div
+                      key={cls.id}
+                      className="min-w-0 flex-[0_0_88%] sm:flex-[0_0_62%] lg:flex-[0_0_42%]"
+                    >
+                      <Card className="group relative flex min-h-[380px] sm:min-h-[430px] flex-col justify-end overflow-hidden rounded-[28px] p-0 hover:border-primary/60">
                         <SafeImage
                           src={cls.imageUrl}
                           alt={cls.name}
                           width={800}
-                          height={600}
-                          className="h-full w-full object-cover"
+                          height={900}
+                          sizes="(max-width: 640px) 88vw, (max-width: 1024px) 62vw, 42vw"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                         />
-                      </div>
-                      <h3 className="font-display text-2xl tracking-wide uppercase text-text">
-                        {cls.name}
-                      </h3>
-                      <p className="text-sm text-text-muted line-clamp-3">{cls.description}</p>
-                    </div>
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/55 to-transparent"
+                        />
 
-                    <Link
-                      to="/classes"
-                      aria-label={`View timetable for ${cls.name}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-text transition-colors"
-                    >
-                      <span>View timetable</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </Card>
-                </div>
-              ))}
+                        <div className="relative z-10 flex items-end justify-between gap-4 p-6 sm:p-7">
+                          <div className="space-y-1.5">
+                            <h3 className="font-display text-3xl sm:text-4xl leading-none tracking-wide uppercase text-text">
+                              {cls.name}
+                            </h3>
+                            <p className="text-sm leading-relaxed text-text-muted line-clamp-2">
+                              {cls.description}
+                            </p>
+                          </div>
+
+                          <Link
+                            to="/classes"
+                            aria-label={`View timetable for ${cls.name}`}
+                            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,border-color,transform] duration-200 hover:scale-105 ${
+                              isActive
+                                ? 'bg-accent text-text-on-accent hover:bg-accent-hover'
+                                : 'border border-border bg-surface-elevated text-text hover:border-primary'
+                            }`}
+                          >
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </Card>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </Reveal>
         )}
       </Container>
     </section>

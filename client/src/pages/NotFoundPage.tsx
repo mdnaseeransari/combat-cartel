@@ -11,15 +11,17 @@ export function NotFoundPage() {
         description="The requested page could not be found."
         noIndex
       />
-      <Container className="py-16 space-y-6">
+      <Container className="py-20 sm:py-28 space-y-6 text-center">
         <SectionHeading
           as="h1"
           tabIndex={-1}
+          align="center"
           eyebrow="404"
           title="Page Not Found"
           highlightWord="Found"
+          highlightTone="accent"
         />
-        <p className="text-sm text-text-muted">
+        <p className="mx-auto max-w-md text-sm sm:text-base text-text-muted">
           The page you are looking for does not exist or has been moved.
         </p>
         <Button to="/">Back to Home</Button>

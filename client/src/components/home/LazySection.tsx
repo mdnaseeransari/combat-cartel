@@ -19,9 +19,9 @@ function SectionFallback({
   hasBorder: boolean;
 }) {
   return (
-    <section className={`${hasBorder ? 'border-b border-border ' : ''}${bgClass} py-14`}>
+    <section className={`${hasBorder ? 'border-b border-border ' : ''}${bgClass} py-16 sm:py-24`}>
       <Container>
-        <Skeleton className={`${minHeightClass} w-full`} label="Loading section" />
+        <Skeleton className={`${minHeightClass} w-full rounded-[28px]`} label="Loading section" />
       </Container>
     </section>
   );

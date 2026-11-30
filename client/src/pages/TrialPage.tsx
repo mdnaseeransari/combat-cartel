@@ -33,13 +33,14 @@ export default function TrialPage() {
         description="Book a free MMA, Boxing, Muay Thai, or Grappling trial session at Combat Cartel."
         canonicalPath="/trial"
       />
-      <Container className="py-14 space-y-10">
+      <Container className="py-16 sm:py-20 space-y-12">
         <SectionHeading
           as="h1"
           tabIndex={-1}
           eyebrow="Free Trial"
           title="Book Your Trial Session"
           highlightWord="Trial"
+          highlightTone="accent"
         />
 
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">

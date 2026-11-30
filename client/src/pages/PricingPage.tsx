@@ -4,6 +4,7 @@ import { Seo } from '../components/Seo';
 import { Card } from '../components/ui/Card';
 import { Container } from '../components/ui/Container';
 import { ErrorState } from '../components/ui/ErrorState';
+import { Reveal } from '../components/ui/Reveal';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../components/ui/Skeleton';
 import { useDelayedLoading, usePricing, useSiteSettings } from '../hooks/usePublicApi';
@@ -16,6 +17,10 @@ export function PricingPage() {
 
   const plans = pricingQuery.data ?? [];
   const whatsappNumber = settingsQuery.data?.whatsappNumber ?? '';
+  const gridColsClass =
+    plans.length === 2
+      ? 'mx-auto grid max-w-4xl gap-6 md:grid-cols-2'
+      : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
     <>
@@ -24,26 +29,27 @@ export function PricingPage() {
         description="Combat Cartel membership plans and training fees in INR."
         canonicalPath="/pricing"
       />
-      <Container className="py-14 space-y-10">
-        <div className="space-y-4">
+      <Container className="py-16 sm:py-20 space-y-12">
+        <div className="space-y-4 text-center">
           <SectionHeading
             as="h1"
             tabIndex={-1}
+            align="center"
             eyebrow="Memberships"
             title="Training Plans"
             highlightWord="Plans"
+            highlightTone="accent"
           />
-          <p className="max-w-2xl text-sm text-text-muted">
+          <p className="mx-auto max-w-2xl text-sm sm:text-base text-text-muted">
             Fees and plans are shown for information. Join through a free trial class or WhatsApp.
           </p>
         </div>
 
         {pricingQuery.isLoading ? (
           <div className="space-y-4">
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-96 w-full" label="Loading membership plan" />
-              <Skeleton className="h-96 w-full" label="Loading membership plan" />
-              <Skeleton className="h-96 w-full" label="Loading membership plan" />
+            <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
+              <Skeleton className="h-[26rem] w-full rounded-[28px]" label="Loading membership plan" />
+              <Skeleton className="h-[26rem] w-full rounded-[28px]" label="Loading membership plan" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
@@ -60,13 +66,17 @@ export function PricingPage() {
             </p>
           </Card>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {plans.map((plan) => {
+          <div className={gridColsClass}>
+            {plans.map((plan, index) => {
               const waHref = whatsappLink(
                 whatsappNumber,
                 `Hi Combat Cartel, I'd like to enquire about the ${plan.name} membership plan.`,
               );
-              return <PricingCard key={plan.id} plan={plan} whatsappHref={waHref} />;
+              return (
+                <Reveal key={plan.id} delayIndex={index % 3}>
+                  <PricingCard plan={plan} whatsappHref={waHref} />
+                </Reveal>
+              );
             })}
           </div>
         )}

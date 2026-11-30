@@ -187,3 +187,100 @@
     }
   }
 }
+
+@keyframes page-enter-a {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes page-enter-b {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@layer components {
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    transition:
+      opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal--visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .reveal-delay-0 {
+    transition-delay: 0ms;
+  }
+
+  .reveal-delay-1 {
+    transition-delay: 60ms;
+  }
+
+  .reveal-delay-2 {
+    transition-delay: 120ms;
+  }
+
+  .reveal-delay-3 {
+    transition-delay: 180ms;
+  }
+
+  .page-transition-enter-a {
+    animation: page-enter-a 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .page-transition-enter-b {
+    animation: page-enter-b 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Match public form inputs to the rounded editorial surfaces without modifying form TSX files */
+  #main-content input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  #main-content select,
+  #main-content textarea {
+    border-radius: 1rem;
+    min-height: 44px;
+    background-color: var(--color-bg);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  #main-content input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
+  #main-content select:focus,
+  #main-content textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 24%, transparent);
+    outline: none;
+  }
+
+  #main-content input[type="checkbox"] {
+    accent-color: var(--color-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal--visible {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .page-transition-enter-a,
+    .page-transition-enter-b {
+      animation: none;
+    }
+  }
+}

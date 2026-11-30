@@ -11,7 +11,7 @@ export function PrivacyPage() {
         description="Draft privacy notice describing how Combat Cartel handles trial bookings and enquiries."
         canonicalPath="/privacy"
       />
-      <Container className="py-14 space-y-8">
+      <Container className="py-16 sm:py-20 space-y-10">
         <div className="space-y-4">
           <SectionHeading
             as="h1"
@@ -19,10 +19,11 @@ export function PrivacyPage() {
             eyebrow="Draft Policy"
             title="Privacy Notice"
             highlightWord="Privacy"
+            highlightTone="accent"
           />
           <div
             role="note"
-            className="rounded-lg border border-accent/60 bg-surface-elevated p-4 text-sm text-text"
+            className="rounded-[24px] border border-accent/60 bg-surface-elevated p-5 text-sm text-text"
           >
             <p className="font-semibold text-accent uppercase tracking-wide">
               Draft for Owner Review

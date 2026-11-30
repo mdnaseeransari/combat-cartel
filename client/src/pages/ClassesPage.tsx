@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Container } from '../components/ui/Container';
 import { ErrorState } from '../components/ui/ErrorState';
+import { Reveal } from '../components/ui/Reveal';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../components/ui/Skeleton';
 import { useClasses, useDelayedLoading, useSchedule } from '../hooks/usePublicApi';
@@ -33,13 +34,14 @@ export default function ClassesPage() {
         description="Explore MMA, Boxing, Muay Thai, Grappling, and Conditioning classes and view our weekly timetable."
         canonicalPath="/classes"
       />
-      <Container className="py-14 space-y-14">
+      <Container className="py-16 sm:py-20 space-y-14 sm:space-y-16">
         <SectionHeading
           as="h1"
           tabIndex={-1}
           eyebrow="Training"
           title="Classes & Weekly Schedule"
           highlightWord="Schedule"
+          highlightTone="accent"
         />
 
         <section aria-labelledby="classes-grid-heading" className="space-y-6">
@@ -53,9 +55,9 @@ export default function ClassesPage() {
           {classesQuery.isLoading ? (
             <div className="space-y-4">
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                <Skeleton className="h-72 w-full" label="Loading class" />
-                <Skeleton className="h-72 w-full" label="Loading class" />
-                <Skeleton className="h-72 w-full" label="Loading class" />
+                <Skeleton className="h-80 w-full rounded-[28px]" label="Loading class" />
+                <Skeleton className="h-80 w-full rounded-[28px]" label="Loading class" />
+                <Skeleton className="h-80 w-full rounded-[28px]" label="Loading class" />
               </div>
               <DelayedLoadingBanner visible={isSlowLoading} />
             </div>
@@ -70,27 +72,29 @@ export default function ClassesPage() {
             </Card>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {classes.map((cls) => (
-                <Card key={cls.id} className="flex flex-col justify-between gap-4 p-5">
-                  <div className="space-y-3">
-                    <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-bg">
-                      <SafeImage
-                        src={cls.imageUrl}
-                        alt={cls.name}
-                        width={800}
-                        height={600}
-                        className="h-full w-full object-cover"
-                      />
+              {classes.map((cls, index) => (
+                <Reveal key={cls.id} delayIndex={index % 3}>
+                  <Card className="group flex h-full flex-col justify-between gap-5 rounded-[28px] p-5 sm:p-6 hover:-translate-y-0.5 hover:border-primary/50">
+                    <div className="space-y-4">
+                      <div className="aspect-[4/3] w-full overflow-hidden rounded-[20px] border border-border bg-bg">
+                        <SafeImage
+                          src={cls.imageUrl}
+                          alt={cls.name}
+                          width={800}
+                          height={600}
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        />
+                      </div>
+                      <h3 className="font-display text-2xl tracking-wide uppercase text-text">
+                        {cls.name}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-text-muted">{cls.description}</p>
                     </div>
-                    <h3 className="font-display text-2xl tracking-wide uppercase text-text">
-                      {cls.name}
-                    </h3>
-                    <p className="text-sm text-text-muted">{cls.description}</p>
-                  </div>
-                  <Button to="/trial" variant="secondary" className="w-full">
-                    Try This Class
-                  </Button>
-                </Card>
+                    <Button to="/trial" variant="secondary" className="w-full">
+                      Try This Class
+                    </Button>
+                  </Card>
+                </Reveal>
               ))}
             </div>
           )}
@@ -115,7 +119,7 @@ export default function ClassesPage() {
                   type="button"
                   aria-pressed={selectedClassId === null}
                   onClick={() => setSelectedClassId(null)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     selectedClassId === null
                       ? 'bg-accent text-text-on-accent'
                       : 'border border-border bg-surface text-text-muted hover:text-text'
@@ -131,7 +135,7 @@ export default function ClassesPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedClassId(active ? null : cls.id)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         active
                           ? 'bg-accent text-text-on-accent'
                           : 'border border-border bg-surface text-text-muted hover:text-text'
@@ -147,7 +151,7 @@ export default function ClassesPage() {
 
           {scheduleQuery.isLoading ? (
             <div className="space-y-3">
-              <Skeleton className="h-48 w-full" label="Loading weekly schedule" />
+              <Skeleton className="h-48 w-full rounded-[28px]" label="Loading weekly schedule" />
               <DelayedLoadingBanner visible={isSlowLoading} />
             </div>
           ) : scheduleQuery.isError ? (
@@ -164,7 +168,7 @@ export default function ClassesPage() {
           ) : (
             <>
               {/* Desktop table */}
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-border bg-surface">
+              <div className="hidden md:block overflow-x-auto rounded-[28px] border border-border bg-surface shadow-xl">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-border bg-surface-elevated text-xs uppercase tracking-wider text-text-muted">
                     <tr>
@@ -222,7 +226,7 @@ export default function ClassesPage() {
                   return (
                     <Card
                       key={day.dayOfWeek}
-                      className={`space-y-3 p-5 ${today ? 'border-primary/60' : ''}`}
+                      className={`space-y-3 rounded-[28px] p-6 ${today ? 'border-primary/60' : ''}`}
                     >
                       <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
                         <h3 className="font-display text-2xl tracking-wide uppercase text-text">
@@ -239,7 +243,7 @@ export default function ClassesPage() {
                         {day.slots.map((slot) => (
                           <li
                             key={slot.id}
-                            className="flex flex-col gap-0.5 rounded-lg bg-bg p-3 text-sm"
+                            className="flex flex-col gap-0.5 rounded-2xl bg-bg p-3.5 text-sm"
                           >
                             <span className="font-semibold text-text">
                               {slot.classType.name}

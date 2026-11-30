@@ -36,7 +36,7 @@ export function ContactPage() {
         canonicalPath="/contact"
       />
       <JsonLd data={structuredData} />
-      <Container className="py-14 space-y-12">
+      <Container className="py-16 sm:py-20 space-y-14">
         <div className="space-y-4">
           <SectionHeading
             as="h1"
@@ -44,8 +44,9 @@ export function ContactPage() {
             eyebrow="Get in Touch"
             title="Contact Combat Cartel"
             highlightWord="Contact"
+            highlightTone="accent"
           />
-          <p className="max-w-2xl text-sm text-text-muted">
+          <p className="max-w-2xl text-sm sm:text-base text-text-muted">
             Looking to join, pick the right class, or visit the academy? Send an enquiry below or
             reach us directly. Ready to step onto the mat?{' '}
             <Link to="/trial" className="text-primary underline hover:text-text">
@@ -170,7 +171,7 @@ export function ContactPage() {
             Find the Gym
           </h2>
           {safeMapUrl ? (
-            <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-lg">
+            <div className="overflow-hidden rounded-[28px] border border-border bg-surface shadow-xl">
               <iframe
                 src={safeMapUrl}
                 title="Combat Cartel Location Map"

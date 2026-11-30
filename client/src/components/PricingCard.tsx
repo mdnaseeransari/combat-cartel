@@ -12,13 +12,13 @@ interface PricingCardProps {
 export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
   return (
     <Card
-      className={`flex h-full flex-col justify-between gap-6 ${
+      className={`flex h-full flex-col justify-between gap-7 rounded-[28px] p-7 sm:p-8 ${
         plan.isHighlighted
-          ? 'border-accent/80 shadow-[0_0_28px_rgba(242,116,32,0.22)]'
-          : ''
+          ? 'border-accent/65 bg-[radial-gradient(ellipse_at_top_right,color-mix(in_srgb,var(--color-accent)_16%,transparent),transparent_65%),var(--color-surface)] shadow-[0_0_36px_-8px_color-mix(in_srgb,var(--color-accent)_32%,transparent)]'
+          : 'bg-surface'
       }`}
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-display text-3xl tracking-wide uppercase text-text">
             {plan.name}
@@ -31,25 +31,32 @@ export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
         </div>
 
         <div className="flex items-baseline gap-2">
-          <span className="font-display text-5xl tracking-wide text-text">
+          <span className="font-display text-5xl sm:text-6xl leading-none tracking-wide text-text">
             {formatInr(plan.priceInr)}
           </span>
           <span className="text-sm text-text-muted">{plan.periodLabel}</span>
         </div>
 
-        <p className="text-sm text-text-muted">{plan.description}</p>
+        <p className="text-sm leading-relaxed text-text-muted">{plan.description}</p>
 
-        <ul className="space-y-2.5 pt-2">
+        <ul className="space-y-3 border-t border-border pt-5">
           {plan.features.map((feature, index) => (
-            <li key={`${plan.id}-feat-${index}`} className="flex items-start gap-2.5 text-sm text-text">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <li key={`${plan.id}-feat-${index}`} className="flex items-start gap-3 text-sm text-text">
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                  plan.isHighlighted ? 'bg-accent/20 text-accent' : 'bg-primary/15 text-primary'
+                }`}
+              >
+                <Check className="h-3.5 w-3.5" />
+              </span>
               <span>{feature}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2.5 pt-2">
         <Button to="/trial" variant={plan.isHighlighted ? 'primary' : 'secondary'} className="w-full">
           Book a free trial
         </Button>

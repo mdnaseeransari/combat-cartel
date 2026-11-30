@@ -6,6 +6,7 @@ import { Seo } from '../components/Seo';
 import { Card } from '../components/ui/Card';
 import { Container } from '../components/ui/Container';
 import { ErrorState } from '../components/ui/ErrorState';
+import { Reveal } from '../components/ui/Reveal';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../components/ui/Skeleton';
 import { useDelayedLoading, useGallery } from '../hooks/usePublicApi';
@@ -24,24 +25,25 @@ export function GalleryPage() {
         description="Inside Combat Cartel — training mats, boxing ring, bags, and coaching sessions."
         canonicalPath="/gallery"
       />
-      <Container className="py-14 space-y-10">
+      <Container className="py-16 sm:py-20 space-y-12">
         <SectionHeading
           as="h1"
           tabIndex={-1}
           eyebrow="Facility"
           title="Gym Gallery"
           highlightWord="Gallery"
+          highlightTone="accent"
         />
 
         {galleryQuery.isLoading ? (
           <div className="space-y-4">
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="aspect-[4/3] w-full" label="Loading gallery photo" />
-              <Skeleton className="aspect-[4/3] w-full" label="Loading gallery photo" />
-              <Skeleton className="aspect-[4/3] w-full" label="Loading gallery photo" />
-              <Skeleton className="aspect-[4/3] w-full" label="Loading gallery photo" />
-              <Skeleton className="aspect-[4/3] w-full" label="Loading gallery photo" />
-              <Skeleton className="aspect-[4/3] w-full" label="Loading gallery photo" />
+              <Skeleton className="aspect-[4/3] w-full rounded-[24px]" label="Loading gallery photo" />
+              <Skeleton className="aspect-[4/3] w-full rounded-[24px]" label="Loading gallery photo" />
+              <Skeleton className="aspect-[4/3] w-full rounded-[24px]" label="Loading gallery photo" />
+              <Skeleton className="aspect-[4/3] w-full rounded-[24px]" label="Loading gallery photo" />
+              <Skeleton className="aspect-[4/3] w-full rounded-[24px]" label="Loading gallery photo" />
+              <Skeleton className="aspect-[4/3] w-full rounded-[24px]" label="Loading gallery photo" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
@@ -57,26 +59,27 @@ export function GalleryPage() {
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {images.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveIndex(index)}
-                aria-label={item.caption ? `View photo: ${item.caption}` : `View gallery photo ${index + 1}`}
-                className="group overflow-hidden rounded-xl border border-border bg-surface text-left shadow-lg transition-colors hover:border-primary/70 cursor-pointer"
-              >
-                <div className="aspect-[4/3] w-full overflow-hidden bg-bg">
-                  <SafeImage
-                    src={item.url}
-                    alt={item.caption || `Combat Cartel facility photo ${index + 1}`}
-                    width={800}
-                    height={600}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                </div>
-                {item.caption ? (
-                  <p className="px-4 py-3 text-sm text-text-muted">{item.caption}</p>
-                ) : null}
-              </button>
+              <Reveal key={item.id} delayIndex={index % 3}>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={item.caption ? `View photo: ${item.caption}` : `View gallery photo ${index + 1}`}
+                  className="group w-full overflow-hidden rounded-[24px] border border-border bg-surface text-left shadow-xl transition-[border-color,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/70 cursor-pointer"
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-bg">
+                    <SafeImage
+                      src={item.url}
+                      alt={item.caption || `Combat Cartel facility photo ${index + 1}`}
+                      width={800}
+                      height={600}
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
+                  </div>
+                  {item.caption ? (
+                    <p className="px-5 py-4 text-sm text-text-muted">{item.caption}</p>
+                  ) : null}
+                </button>
+              </Reveal>
             ))}
           </div>
         )}

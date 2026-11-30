@@ -34,23 +34,26 @@ export function Footer({ inert = false }: { inert?: boolean }) {
   return (
     <footer
       inert={inert}
-      className="border-t border-border bg-surface pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
+      className="border-t border-border bg-surface pt-14 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-14"
     >
-      <Container className="grid gap-8 md:grid-cols-3">
-        <div className="space-y-3">
+      <Container className="grid gap-10 md:grid-cols-12 md:items-start">
+        <div className="space-y-3 md:col-span-4">
           <Logo />
-          <p className="text-sm text-text-muted">
+          <p className="max-w-xs text-sm leading-relaxed text-text-muted">
             {settings?.tagline ?? '[PLACEHOLDER] MMA & Combat Conditioning Gym'}
           </p>
           <DelayedLoadingBanner visible={isSlowLoading} />
         </div>
 
-        <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-2 text-sm">
+        <nav
+          aria-label="Footer navigation"
+          className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm md:col-span-4 md:justify-self-center"
+        >
           {FOOTER_LINKS.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="text-text-muted hover:text-text transition-colors"
+              className="inline-flex min-h-[44px] items-center text-text-muted hover:text-text transition-colors"
             >
               {item.label}
             </Link>
@@ -58,14 +61,14 @@ export function Footer({ inert = false }: { inert?: boolean }) {
           {clientEnv.showAdminLink ? (
             <Link
               to={`/${clientEnv.adminPath}`}
-              className="text-text-muted hover:text-text transition-colors"
+              className="inline-flex min-h-[44px] items-center text-text-muted hover:text-text transition-colors"
             >
               Login
             </Link>
           ) : null}
         </nav>
 
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-sm md:col-span-4 md:justify-self-end">
           <h2 className="font-display text-xl tracking-wider uppercase text-text">Connect</h2>
 
           <div className="min-h-[116px] space-y-3">

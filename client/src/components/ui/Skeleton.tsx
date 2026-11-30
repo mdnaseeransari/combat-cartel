@@ -8,7 +8,7 @@ export function Skeleton({ className = 'h-6 w-full', label = 'Loading content' }
     <div
       role="status"
       aria-label={label}
-      className={`animate-pulse rounded-md bg-surface-elevated ${className}`}
+      className={`animate-pulse rounded-2xl bg-surface-elevated ${className}`}
     />
   );
 }
