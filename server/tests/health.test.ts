@@ -47,6 +47,22 @@ function createStubDb(findFirstImpl: () => Promise<{ id: string } | null>): AppD
       update: emptyUpdate,
       delete: emptyDelete,
     },
+    achievement: {
+      findMany: emptyFindMany,
+      findUnique: emptyFindUnique,
+      findFirst: emptyFindFirst,
+      create: emptyCreate,
+      update: emptyUpdate,
+      delete: emptyDelete,
+    },
+    testimonial: {
+      findMany: emptyFindMany,
+      findUnique: emptyFindUnique,
+      findFirst: emptyFindFirst,
+      create: emptyCreate,
+      update: emptyUpdate,
+      delete: emptyDelete,
+    },
     classType: {
       findMany: emptyFindMany,
       findUnique: emptyFindUnique,

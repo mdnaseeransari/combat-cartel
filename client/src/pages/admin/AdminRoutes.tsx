@@ -8,6 +8,8 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { clearAdminQueryCache, useAdminMe } from '../../hooks/useAdminApi';
 import { setAdminSessionExpiredHandler } from '../../lib/adminApi';
 import { clientEnv } from '../../lib/env';
+import { AdminAchievementFormPage } from './AdminAchievementFormPage';
+import { AdminAchievementsListPage } from './AdminAchievementsListPage';
 import { AdminChangePasswordPage } from './AdminChangePasswordPage';
 import { AdminClassesListPage } from './AdminClassesListPage';
 import { AdminClassFormPage } from './AdminClassFormPage';
@@ -25,6 +27,8 @@ import { AdminPricingListPage } from './AdminPricingListPage';
 import { AdminScheduleFormPage } from './AdminScheduleFormPage';
 import { AdminScheduleListPage } from './AdminScheduleListPage';
 import { AdminSettingsPage } from './AdminSettingsPage';
+import { AdminTestimonialFormPage } from './AdminTestimonialFormPage';
+import { AdminTestimonialsListPage } from './AdminTestimonialsListPage';
 import { AdminTrainerFormPage } from './AdminTrainerFormPage';
 import { AdminTrainersListPage } from './AdminTrainersListPage';
 import { AdminTrialBookingsPage } from './AdminTrialBookingsPage';
@@ -184,6 +188,32 @@ function AdminRouterInner() {
       <Route
         path="highlights/:id"
         element={protectedElement((email) => <AdminHighlightFormPage adminEmail={email} />)}
+      />
+
+      <Route
+        path="achievements"
+        element={protectedElement((email) => <AdminAchievementsListPage adminEmail={email} />)}
+      />
+      <Route
+        path="achievements/new"
+        element={protectedElement((email) => <AdminAchievementFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="achievements/:id"
+        element={protectedElement((email) => <AdminAchievementFormPage adminEmail={email} />)}
+      />
+
+      <Route
+        path="testimonials"
+        element={protectedElement((email) => <AdminTestimonialsListPage adminEmail={email} />)}
+      />
+      <Route
+        path="testimonials/new"
+        element={protectedElement((email) => <AdminTestimonialFormPage adminEmail={email} />)}
+      />
+      <Route
+        path="testimonials/:id"
+        element={protectedElement((email) => <AdminTestimonialFormPage adminEmail={email} />)}
       />
 
       <Route

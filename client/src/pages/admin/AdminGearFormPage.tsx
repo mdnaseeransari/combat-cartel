@@ -136,8 +136,8 @@ function GearFormBody({ existing }: { existing: AdminGearRecord | null }) {
 
         <FormField
           id={`${formId}-price`}
-          label="Price (INR, optional)"
-          hint="Leave blank to display 'Price on enquiry', or enter whole rupees."
+          label="Internal fee (not shown on the website)"
+          hint="Optional internal reference in whole INR rupees; never displayed on the public website."
           error={errors.priceInr?.message}
         >
           <input

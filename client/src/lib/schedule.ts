@@ -39,6 +39,85 @@ export function isTodayInKolkata(dayOfWeek: number, now: Date = new Date()): boo
   return dayOfWeek === getKolkataDayOfWeek(now);
 }
 
+export type ScheduleShift = 'Morning' | 'Afternoon' | 'Evening';
+
+export const SCHEDULE_SHIFT_ORDER: readonly ScheduleShift[] = [
+  'Morning',
+  'Afternoon',
+  'Evening',
+] as const;
+
+export function parseHhmmMinutes(hhmm: string): number | null {
+  const match = TIME_24H_REGEX.exec(hhmm.trim());
+  if (!match) {
+    return null;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  return hours * 60 + minutes;
+}
+
+export function formatDuration(startTime: string, endTime: string): string | null {
+  const startMinutes = parseHhmmMinutes(startTime);
+  const endMinutes = parseHhmmMinutes(endTime);
+  if (startMinutes === null || endMinutes === null || endMinutes <= startMinutes) {
+    return null;
+  }
+
+  const diff = endMinutes - startMinutes;
+  if (diff < 60) {
+    return `${diff} min`;
+  }
+  if (diff === 60) {
+    return '1 hr';
+  }
+  if (diff % 60 === 0) {
+    return `${diff / 60} hrs`;
+  }
+  if (diff < 120) {
+    return `${diff} min`;
+  }
+  const hrs = Math.floor(diff / 60);
+  const mins = diff % 60;
+  return `${hrs} hr ${mins} min`;
+}
+
+export function getShiftForStartTime(startTime: string): ScheduleShift | null {
+  const startMinutes = parseHhmmMinutes(startTime);
+  if (startMinutes === null) {
+    return null;
+  }
+  if (startMinutes < 12 * 60) {
+    return 'Morning';
+  }
+  if (startMinutes < 17 * 60) {
+    return 'Afternoon';
+  }
+  return 'Evening';
+}
+
+export function groupSlotsByShift<T extends { startTime: string }>(
+  slots: readonly T[],
+): Array<{ shift: ScheduleShift; slots: T[] }> {
+  const buckets: Record<ScheduleShift, T[]> = {
+    Morning: [],
+    Afternoon: [],
+    Evening: [],
+  };
+
+  for (const slot of slots) {
+    const shift = getShiftForStartTime(slot.startTime);
+    if (shift) {
+      buckets[shift].push(slot);
+    }
+  }
+
+  return SCHEDULE_SHIFT_ORDER.filter((shift) => buckets[shift].length > 0).map((shift) => ({
+    shift,
+    slots: buckets[shift],
+  }));
+}
+
 export function filterScheduleByClass(
   days: readonly PublicScheduleDay[],
   selectedClassId: string | null,

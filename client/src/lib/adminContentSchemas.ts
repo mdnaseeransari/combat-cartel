@@ -7,6 +7,10 @@ export const CONTENT_LIMITS = {
   UPLOAD_MAX_BYTES: 5 * 1024 * 1024,
   SPECIALTIES_MAX_COUNT: 8,
   SPECIALTY_MAX_LENGTH: 40,
+  TRAINER_ACHIEVEMENTS_MAX_COUNT: 6,
+  TRAINER_ACHIEVEMENT_MAX_LENGTH: 100,
+  ACHIEVEMENT_YEAR_MIN: 1950,
+  ACHIEVEMENT_YEAR_MAX: 2100,
   FEATURES_MAX_COUNT: 10,
   FEATURE_MAX_LENGTH: 120,
   STATS_MAX_COUNT: 6,
@@ -214,6 +218,18 @@ function multiLineTextSchema(min: number, max: number, label: string) {
     .refine((val) => stripControlChars(val).length <= max, `${label} must be at most ${max} characters.`);
 }
 
+function optionalSingleLineTextSchema(max: number, label: string) {
+  return z
+    .string()
+    .refine((val) => cleanSingleLine(val).length <= max, `${label} must be at most ${max} characters.`);
+}
+
+function optionalMultiLineTextSchema(max: number, label: string) {
+  return z
+    .string()
+    .refine((val) => stripControlChars(val).length <= max, `${label} must be at most ${max} characters.`);
+}
+
 export const adminUploadResponseSchema = z.object({
   url: z.string(),
   publicId: z.string(),
@@ -223,6 +239,24 @@ export const adminHighlightRecordSchema = z.object({
   id: z.string(),
   title: z.string(),
   text: z.string(),
+  sortOrder: z.number(),
+  isActive: z.boolean(),
+});
+
+export const adminAchievementRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  year: z.number().nullable(),
+  sortOrder: z.number(),
+  isActive: z.boolean(),
+});
+
+export const adminTestimonialRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  detail: z.string().nullable(),
+  quote: z.string(),
   sortOrder: z.number(),
   isActive: z.boolean(),
 });
@@ -244,6 +278,7 @@ export const adminTrainerRecordSchema = z.object({
   title: z.string(),
   bio: z.string(),
   specialties: z.array(z.string()),
+  achievements: z.array(z.string()).default([]),
   photoUrl: z.string(),
   photoPublicId: z.string().nullable(),
   sortOrder: z.number(),
@@ -346,6 +381,36 @@ export const highlightFormSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const achievementFormSchema = z.object({
+  title: singleLineTextSchema(2, 120, 'Title'),
+  description: optionalMultiLineTextSchema(300, 'Description'),
+  year: z
+    .string()
+    .trim()
+    .refine((val) => {
+      if (val === '') {
+        return true;
+      }
+      if (!/^\d{4}$/.test(val)) {
+        return false;
+      }
+      const n = Number(val);
+      return (
+        Number.isInteger(n) &&
+        n >= CONTENT_LIMITS.ACHIEVEMENT_YEAR_MIN &&
+        n <= CONTENT_LIMITS.ACHIEVEMENT_YEAR_MAX
+      );
+    }, `Enter a year between ${CONTENT_LIMITS.ACHIEVEMENT_YEAR_MIN} and ${CONTENT_LIMITS.ACHIEVEMENT_YEAR_MAX}, or leave blank.`),
+  isActive: z.boolean(),
+});
+
+export const testimonialFormSchema = z.object({
+  name: singleLineTextSchema(2, 80, 'Name'),
+  detail: optionalSingleLineTextSchema(80, 'Detail'),
+  quote: multiLineTextSchema(10, 600, 'Quote'),
+  isActive: z.boolean(),
+});
+
 export const classFormSchema = z.object({
   name: singleLineTextSchema(2, 80, 'Class name'),
   description: multiLineTextSchema(5, 1000, 'Description'),
@@ -361,6 +426,9 @@ export const trainerFormSchema = z.object({
   specialties: z
     .array(singleLineTextSchema(1, CONTENT_LIMITS.SPECIALTY_MAX_LENGTH, 'Specialty'))
     .max(CONTENT_LIMITS.SPECIALTIES_MAX_COUNT, 'At most 8 specialties are allowed.'),
+  achievements: z
+    .array(singleLineTextSchema(1, CONTENT_LIMITS.TRAINER_ACHIEVEMENT_MAX_LENGTH, 'Achievement'))
+    .max(CONTENT_LIMITS.TRAINER_ACHIEVEMENTS_MAX_COUNT, 'At most 6 achievements are allowed.'),
   photoUrl: singleLineTextSchema(1, CONTENT_LIMITS.URL_MAX_LENGTH, 'Trainer photo'),
   photoPublicId: z.string().nullable(),
   isActive: z.boolean(),
@@ -500,6 +568,8 @@ export const siteSettingsFormSchema = z.object({
 });
 
 export type AdminHighlightRecord = z.infer<typeof adminHighlightRecordSchema>;
+export type AdminAchievementRecord = z.infer<typeof adminAchievementRecordSchema>;
+export type AdminTestimonialRecord = z.infer<typeof adminTestimonialRecordSchema>;
 export type AdminClassRecord = z.infer<typeof adminClassRecordSchema>;
 export type AdminTrainerRecord = z.infer<typeof adminTrainerRecordSchema>;
 export type AdminScheduleRecord = z.infer<typeof adminScheduleRecordSchema>;
@@ -509,6 +579,8 @@ export type AdminGearRecord = z.infer<typeof adminGearRecordSchema>;
 export type AdminSiteSettingRecord = z.infer<typeof adminSiteSettingRecordSchema>;
 
 export type HighlightFormValues = z.infer<typeof highlightFormSchema>;
+export type AchievementFormValues = z.infer<typeof achievementFormSchema>;
+export type TestimonialFormValues = z.infer<typeof testimonialFormSchema>;
 export type ClassFormValues = z.infer<typeof classFormSchema>;
 export type TrainerFormValues = z.infer<typeof trainerFormSchema>;
 export type ScheduleFormValues = z.infer<typeof scheduleFormSchema>;

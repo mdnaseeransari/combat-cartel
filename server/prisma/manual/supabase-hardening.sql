@@ -21,13 +21,15 @@
 
 BEGIN;
 
--- 1. Enable Row Level Security on ALL 13 application tables AND _prisma_migrations
+-- 1. Enable Row Level Security on ALL 15 application tables AND _prisma_migrations
 DO $$
 DECLARE
   tbl text;
   all_tables text[] := ARRAY[
     'SiteSetting',
     'Highlight',
+    'Achievement',
+    'Testimonial',
     'ClassType',
     'Trainer',
     'ScheduleSlot',
@@ -120,13 +122,15 @@ $$;
 REVOKE CREATE ON SCHEMA public FROM app_runtime;
 GRANT USAGE ON SCHEMA public TO app_runtime;
 
--- Grant least-privilege DML ONLY on the 13 application tables (NEVER _prisma_migrations, NEVER TRUNCATE)
+-- Grant least-privilege DML ONLY on the 15 application tables (NEVER _prisma_migrations, NEVER TRUNCATE)
 DO $$
 DECLARE
   tbl text;
   app_tables text[] := ARRAY[
     'SiteSetting',
     'Highlight',
+    'Achievement',
+    'Testimonial',
     'ClassType',
     'Trainer',
     'ScheduleSlot',
@@ -163,7 +167,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT USAGE, SELECT 
 -- 4. RLS Access for app_runtime:
 -- Managed Supabase Postgres restricts BYPASSRLS on non-superuser roles. We attempt BYPASSRLS
 -- inside an exception guard AND create explicit permissive RLS policies scoped strictly TO app_runtime
--- on the 13 application tables ONLY (never on _prisma_migrations).
+-- on the 15 application tables ONLY (never on _prisma_migrations).
 DO $$
 BEGIN
   ALTER ROLE app_runtime WITH BYPASSRLS;
@@ -179,6 +183,8 @@ DECLARE
   app_tables text[] := ARRAY[
     'SiteSetting',
     'Highlight',
+    'Achievement',
+    'Testimonial',
     'ClassType',
     'Trainer',
     'ScheduleSlot',
@@ -215,7 +221,7 @@ COMMIT;
 -- Verification Queries (run after executing above and inspect outputs)
 -- =============================================================================
 
--- V1: Confirm RLS is enabled on all 14 tables in schema public (all rows should show rls_enabled = true)
+-- V1: Confirm RLS is enabled on all 16 tables in schema public (all rows should show rls_enabled = true)
 SELECT tablename, rowsecurity AS rls_enabled
 FROM pg_tables
 WHERE schemaname = 'public'
@@ -228,7 +234,7 @@ WHERE table_schema = 'public'
   AND grantee IN ('anon', 'authenticated', 'PUBLIC')
 ORDER BY grantee, table_name, privilege_type;
 
--- V3: Confirm app_runtime grants ONLY SELECT/INSERT/UPDATE/DELETE on the 13 app tables (no TRUNCATE, no _prisma_migrations)
+-- V3: Confirm app_runtime grants ONLY SELECT/INSERT/UPDATE/DELETE on the 15 app tables (no TRUNCATE, no _prisma_migrations)
 SELECT table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
 FROM information_schema.role_table_grants
 WHERE table_schema = 'public'
@@ -236,7 +242,7 @@ WHERE table_schema = 'public'
 GROUP BY table_name
 ORDER BY table_name;
 
--- V4: Confirm RLS policies exist ONLY for app_runtime on the 13 app tables (never _prisma_migrations, never anon/authenticated)
+-- V4: Confirm RLS policies exist ONLY for app_runtime on the 15 app tables (never _prisma_migrations, never anon/authenticated)
 SELECT tablename, policyname, roles, cmd
 FROM pg_policies
 WHERE schemaname = 'public'

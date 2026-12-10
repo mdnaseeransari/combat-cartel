@@ -2,6 +2,7 @@ import type { ZodType } from 'zod';
 import type { EnquiryPayload, TrialBookingPayload } from './formSchemas';
 import {
   apiErrorPayloadSchema,
+  publicAchievementsResponseSchema,
   publicClassesResponseSchema,
   publicGalleryResponseSchema,
   publicGearResponseSchema,
@@ -10,7 +11,9 @@ import {
   publicScheduleResponseSchema,
   publicSettingsSchema,
   publicSubmissionResponseSchema,
+  publicTestimonialsResponseSchema,
   publicTrainersResponseSchema,
+  type PublicAchievement,
   type PublicClass,
   type PublicGalleryImage,
   type PublicGearItem,
@@ -19,6 +22,7 @@ import {
   type PublicScheduleDay,
   type PublicSiteSettings,
   type PublicSubmissionResponse,
+  type PublicTestimonial,
   type PublicTrainer,
 } from './schemas';
 
@@ -200,6 +204,20 @@ export function fetchPublicSettings(): Promise<PublicSiteSettings> {
 export async function fetchPublicHighlights(): Promise<PublicHighlight[]> {
   const data = await apiFetch('/api/public/highlights', {
     schema: publicHighlightsResponseSchema,
+  });
+  return data.items;
+}
+
+export async function fetchPublicAchievements(): Promise<PublicAchievement[]> {
+  const data = await apiFetch('/api/public/achievements', {
+    schema: publicAchievementsResponseSchema,
+  });
+  return data.items;
+}
+
+export async function fetchPublicTestimonials(): Promise<PublicTestimonial[]> {
+  const data = await apiFetch('/api/public/testimonials', {
+    schema: publicTestimonialsResponseSchema,
   });
   return data.items;
 }

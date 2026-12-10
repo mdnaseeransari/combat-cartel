@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiError, apiFetch, type ApiFetchOptions } from './api';
 import {
+  adminAchievementRecordSchema,
   adminClassRecordSchema,
   adminGalleryRecordSchema,
   adminGearRecordSchema,
@@ -8,8 +9,10 @@ import {
   adminPricingRecordSchema,
   adminScheduleRecordSchema,
   adminSiteSettingRecordSchema,
+  adminTestimonialRecordSchema,
   adminTrainerRecordSchema,
   adminUploadResponseSchema,
+  type AdminAchievementRecord,
   type AdminClassRecord,
   type AdminGalleryRecord,
   type AdminGearRecord,
@@ -17,6 +20,7 @@ import {
   type AdminPricingRecord,
   type AdminScheduleRecord,
   type AdminSiteSettingRecord,
+  type AdminTestimonialRecord,
   type AdminTrainerRecord,
 } from './adminContentSchemas';
 import {
@@ -452,6 +456,7 @@ export async function createAdminTrainer(body: {
   title: string;
   bio: string;
   specialties: string[];
+  achievements: string[];
   photoUrl: string;
   photoPublicId: string | null;
   isActive: boolean;
@@ -471,6 +476,7 @@ export async function updateAdminTrainer(
     title?: string;
     bio?: string;
     specialties?: string[];
+    achievements?: string[];
     photoUrl?: string;
     photoPublicId?: string | null;
     isActive?: boolean;
@@ -809,6 +815,130 @@ export function deleteAdminHighlight(id: string): Promise<{ ok: true }> {
 
 export function reorderAdminHighlights(ids: string[]): Promise<{ ok: true }> {
   return adminFetch('/api/admin/highlights/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ ids }),
+    schema: adminOkSchema,
+  });
+}
+
+// --- Achievements ---
+const achievementListSchema = z.object({ items: z.array(adminAchievementRecordSchema) });
+const achievementItemSchema = z.object({ item: adminAchievementRecordSchema });
+
+export async function fetchAdminAchievements(): Promise<AdminAchievementRecord[]> {
+  const data = await adminFetch('/api/admin/achievements', { schema: achievementListSchema });
+  return data.items;
+}
+
+export async function fetchAdminAchievement(id: string): Promise<AdminAchievementRecord> {
+  const data = await adminFetch(`/api/admin/achievements/${encodeURIComponent(id)}`, {
+    schema: achievementItemSchema,
+  });
+  return data.item;
+}
+
+export async function createAdminAchievement(body: {
+  title: string;
+  description: string | null;
+  year: number | null;
+  isActive: boolean;
+}): Promise<AdminAchievementRecord> {
+  const data = await adminFetch('/api/admin/achievements', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    schema: achievementItemSchema,
+  });
+  return data.item;
+}
+
+export async function updateAdminAchievement(
+  id: string,
+  body: {
+    title?: string;
+    description?: string | null;
+    year?: number | null;
+    isActive?: boolean;
+  },
+): Promise<AdminAchievementRecord> {
+  const data = await adminFetch(`/api/admin/achievements/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+    schema: achievementItemSchema,
+  });
+  return data.item;
+}
+
+export function deleteAdminAchievement(id: string): Promise<{ ok: true }> {
+  return adminFetch(`/api/admin/achievements/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    schema: adminOkSchema,
+  });
+}
+
+export function reorderAdminAchievements(ids: string[]): Promise<{ ok: true }> {
+  return adminFetch('/api/admin/achievements/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ ids }),
+    schema: adminOkSchema,
+  });
+}
+
+// --- Testimonials ---
+const testimonialListSchema = z.object({ items: z.array(adminTestimonialRecordSchema) });
+const testimonialItemSchema = z.object({ item: adminTestimonialRecordSchema });
+
+export async function fetchAdminTestimonials(): Promise<AdminTestimonialRecord[]> {
+  const data = await adminFetch('/api/admin/testimonials', { schema: testimonialListSchema });
+  return data.items;
+}
+
+export async function fetchAdminTestimonial(id: string): Promise<AdminTestimonialRecord> {
+  const data = await adminFetch(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
+    schema: testimonialItemSchema,
+  });
+  return data.item;
+}
+
+export async function createAdminTestimonial(body: {
+  name: string;
+  detail: string | null;
+  quote: string;
+  isActive: boolean;
+}): Promise<AdminTestimonialRecord> {
+  const data = await adminFetch('/api/admin/testimonials', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    schema: testimonialItemSchema,
+  });
+  return data.item;
+}
+
+export async function updateAdminTestimonial(
+  id: string,
+  body: {
+    name?: string;
+    detail?: string | null;
+    quote?: string;
+    isActive?: boolean;
+  },
+): Promise<AdminTestimonialRecord> {
+  const data = await adminFetch(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+    schema: testimonialItemSchema,
+  });
+  return data.item;
+}
+
+export function deleteAdminTestimonial(id: string): Promise<{ ok: true }> {
+  return adminFetch(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    schema: adminOkSchema,
+  });
+}
+
+export function reorderAdminTestimonials(ids: string[]): Promise<{ ok: true }> {
+  return adminFetch('/api/admin/testimonials/reorder', {
     method: 'PUT',
     body: JSON.stringify({ ids }),
     schema: adminOkSchema,

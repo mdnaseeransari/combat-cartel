@@ -22,6 +22,7 @@ vi.hoisted(() => {
 import { createApp, type AppDatabase } from '../src/app';
 import { createCloudinaryUploader, type ImageUploader } from '../src/lib/cloudinary';
 import type {
+  AdminAchievementRecord,
   AdminClassTypeRecord,
   AdminGalleryImageRecord,
   AdminGearItemRecord,
@@ -29,6 +30,7 @@ import type {
   AdminPricingPlanRecord,
   AdminScheduleSlotRecord,
   AdminSiteSettingRecord,
+  AdminTestimonialRecord,
   AdminTrainerRecord,
 } from '../src/services/adminContent.service';
 import type { AdminEnquiryRow, AdminTrialBookingRow } from '../src/services/adminLeads.service';
@@ -38,6 +40,10 @@ const CUID_CLASS_2 = 'c000000000000000000000102';
 const CUID_TRAINER_1 = 'c000000000000000000000201';
 const CUID_HIGHLIGHT_1 = 'c000000000000000000000301';
 const CUID_HIGHLIGHT_2 = 'c000000000000000000000302';
+const CUID_ACHIEVEMENT_1 = 'c000000000000000000000701';
+const CUID_ACHIEVEMENT_2 = 'c000000000000000000000702';
+const CUID_TESTIMONIAL_1 = 'c000000000000000000000801';
+const CUID_TESTIMONIAL_2 = 'c000000000000000000000802';
 const CUID_SLOT_1 = 'c000000000000000000000401';
 const CUID_TRIAL_1 = 'c000000000000000000000501';
 const CUID_ENQUIRY_1 = 'c000000000000000000000601';
@@ -121,6 +127,64 @@ function createInMemoryAdminDb() {
     ],
   ]);
 
+  const achievements = new Map<string, AdminAchievementRecord>([
+    [
+      CUID_ACHIEVEMENT_1,
+      {
+        id: CUID_ACHIEVEMENT_1,
+        title: '[PLACEHOLDER] National Gold',
+        description: '[PLACEHOLDER] Amateur MMA Gold',
+        year: 2024,
+        sortOrder: 1,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ],
+    [
+      CUID_ACHIEVEMENT_2,
+      {
+        id: CUID_ACHIEVEMENT_2,
+        title: '[PLACEHOLDER] Team Trophy',
+        description: null,
+        year: 2023,
+        sortOrder: 2,
+        isActive: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ],
+  ]);
+
+  const testimonials = new Map<string, AdminTestimonialRecord>([
+    [
+      CUID_TESTIMONIAL_1,
+      {
+        id: CUID_TESTIMONIAL_1,
+        name: '[PLACEHOLDER] Rohan',
+        detail: 'Member since 2024',
+        quote: '[PLACEHOLDER] Great structured classes with attentive coaching.',
+        sortOrder: 1,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ],
+    [
+      CUID_TESTIMONIAL_2,
+      {
+        id: CUID_TESTIMONIAL_2,
+        name: '[PLACEHOLDER] Mira',
+        detail: null,
+        quote: '[PLACEHOLDER] Friendly beginner track and clean mats.',
+        sortOrder: 2,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ],
+  ]);
+
   const classes = new Map<string, AdminClassTypeRecord>([
     [
       CUID_CLASS_1,
@@ -163,6 +227,7 @@ function createInMemoryAdminDb() {
         title: '[PLACEHOLDER] Head Coach',
         bio: '[PLACEHOLDER] Bio text.',
         specialties: ['MMA'],
+        achievements: ['[PLACEHOLDER] State Champion'],
         photoUrl: '/placeholders/trainer.svg',
         photoPublicId: null,
         sortOrder: 1,
@@ -272,6 +337,70 @@ function createInMemoryAdminDb() {
       delete: vi.fn(async ({ where }) => {
         const existing = highlights.get(where.id)!;
         highlights.delete(where.id);
+        return existing;
+      }),
+    },
+    achievement: {
+      findMany: vi.fn(async () =>
+        Array.from(achievements.values()).sort((a, b) => a.sortOrder - b.sortOrder),
+      ) as AppDatabase['achievement']['findMany'],
+      findUnique: vi.fn(async ({ where }) => achievements.get(where.id) ?? null),
+      findFirst: vi.fn(async () => {
+        const sorted = Array.from(achievements.values()).sort((a, b) => b.sortOrder - a.sortOrder);
+        return sorted[0] ? { sortOrder: sorted[0].sortOrder } : null;
+      }),
+      create: vi.fn(async ({ data }) => {
+        const id = nextCuid();
+        const rec: AdminAchievementRecord = {
+          id,
+          ...data,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        achievements.set(id, rec);
+        return rec;
+      }),
+      update: vi.fn(async ({ where, data }) => {
+        const existing = achievements.get(where.id)!;
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        achievements.set(where.id, updated);
+        return updated;
+      }),
+      delete: vi.fn(async ({ where }) => {
+        const existing = achievements.get(where.id)!;
+        achievements.delete(where.id);
+        return existing;
+      }),
+    },
+    testimonial: {
+      findMany: vi.fn(async () =>
+        Array.from(testimonials.values()).sort((a, b) => a.sortOrder - b.sortOrder),
+      ) as AppDatabase['testimonial']['findMany'],
+      findUnique: vi.fn(async ({ where }) => testimonials.get(where.id) ?? null),
+      findFirst: vi.fn(async () => {
+        const sorted = Array.from(testimonials.values()).sort((a, b) => b.sortOrder - a.sortOrder);
+        return sorted[0] ? { sortOrder: sorted[0].sortOrder } : null;
+      }),
+      create: vi.fn(async ({ data }) => {
+        const id = nextCuid();
+        const rec: AdminTestimonialRecord = {
+          id,
+          ...data,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        testimonials.set(id, rec);
+        return rec;
+      }),
+      update: vi.fn(async ({ where, data }) => {
+        const existing = testimonials.get(where.id)!;
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        testimonials.set(where.id, updated);
+        return updated;
+      }),
+      delete: vi.fn(async ({ where }) => {
+        const existing = testimonials.get(where.id)!;
+        testimonials.delete(where.id);
         return existing;
       }),
     },
@@ -1255,5 +1384,202 @@ describe('Admin content, leads, and upload security', () => {
       .set('Cookie', cookie);
     expect(deleteEnq.status).toBe(200);
     expect(JSON.stringify(deleteEnq.body)).not.toContain('passwordHash');
+  });
+
+  it('protects achievements, testimonials, and trainer.achievements with auth, CSRF, strict validation, and reorder guards', async () => {
+    const { app, onCacheInvalidate } = buildApp();
+    const cookie = await loginCookie(app);
+
+    // 401 without session
+    expect((await request(app).get('/api/admin/achievements').set('Host', 'localhost:4000')).status).toBe(401);
+    expect((await request(app).get('/api/admin/testimonials').set('Host', 'localhost:4000')).status).toBe(401);
+
+    // 403 without CSRF or wrong Origin
+    expect(
+      (
+        await request(app)
+          .post('/api/admin/achievements')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('Cookie', cookie)
+          .send({ title: 'Title One' })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await request(app)
+          .post('/api/admin/testimonials')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'https://evil.example.com')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ name: 'Rohan', quote: 'Great coaching and mat discipline.' })
+      ).status,
+    ).toBe(403);
+
+    // Strict unknown keys & bounds checks for Achievements
+    expect(
+      (
+        await request(app)
+          .post('/api/admin/achievements')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ title: 'State Gold', unknownField: 'nope' })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post('/api/admin/achievements')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ title: 'State Gold', year: 1940 })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post('/api/admin/achievements')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ title: 'A'.repeat(121) })
+      ).status,
+    ).toBe(400);
+
+    // Valid Achievement create + plain text whitespace normalization + cache invalidation
+    onCacheInvalidate.mockClear();
+    const createAch = await request(app)
+      .post('/api/admin/achievements')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({
+        title: '  National   Championship\u0007 ',
+        description: 'Top podium\u0000 finish',
+        year: 2025,
+        isActive: true,
+      });
+    expect(createAch.status).toBe(201);
+    expect(createAch.body.item.title).toBe('National Championship');
+    expect(createAch.body.item.description).toBe('Top podium finish');
+    expect(onCacheInvalidate).toHaveBeenCalledTimes(1);
+
+    // Partial update preserves existing description when omitted and allows updating title
+    const updateAch = await request(app)
+      .put(`/api/admin/achievements/${createAch.body.item.id}`)
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ title: 'National Championship Gold' });
+    expect(updateAch.status).toBe(200);
+    expect(updateAch.body.item.title).toBe('National Championship Gold');
+    expect(updateAch.body.item.description).toBe('Top podium finish');
+
+    // Achievement reorder rejects partial set & accepts full set
+    expect(
+      (
+        await request(app)
+          .put('/api/admin/achievements/reorder')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ ids: [CUID_ACHIEVEMENT_1] })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .put('/api/admin/achievements/reorder')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ ids: [createAch.body.item.id, CUID_ACHIEVEMENT_2, CUID_ACHIEVEMENT_1] })
+      ).status,
+    ).toBe(200);
+
+    // Testimonial validation + create + reorder + delete
+    expect(
+      (
+        await request(app)
+          .post('/api/admin/testimonials')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ name: 'Rohan', quote: 'Short' })
+      ).status,
+    ).toBe(400);
+
+    const createTest = await request(app)
+      .post('/api/admin/testimonials')
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({
+        name: '  Meera   Rao  ',
+        detail: 'Member since 2025',
+        quote: 'Structured drills and supportive coaches every evening session.',
+        isActive: true,
+      });
+    expect(createTest.status).toBe(201);
+    expect(createTest.body.item.name).toBe('Meera Rao');
+
+    expect(
+      (
+        await request(app)
+          .put('/api/admin/testimonials/reorder')
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ ids: [CUID_TESTIMONIAL_1] })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .delete(`/api/admin/testimonials/${createTest.body.item.id}`)
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+      ).status,
+    ).toBe(200);
+
+    // Trainer.achievements limits (>6 items rejected, <=6 accepted)
+    expect(
+      (
+        await request(app)
+          .put(`/api/admin/trainers/${CUID_TRAINER_1}`)
+          .set('Host', 'localhost:4000')
+          .set('Origin', 'http://localhost:5173')
+          .set('X-Requested-With', 'cc-admin')
+          .set('Cookie', cookie)
+          .send({ achievements: ['1', '2', '3', '4', '5', '6', '7'] })
+      ).status,
+    ).toBe(400);
+    const trainerAchRes = await request(app)
+      .put(`/api/admin/trainers/${CUID_TRAINER_1}`)
+      .set('Host', 'localhost:4000')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'cc-admin')
+      .set('Cookie', cookie)
+      .send({ achievements: ['National Grappling Medalist', 'Certified MMA Coach'] });
+    expect(trainerAchRes.status).toBe(200);
+    expect(trainerAchRes.body.item.achievements).toEqual([
+      'National Grappling Medalist',
+      'Certified MMA Coach',
+    ]);
   });
 });

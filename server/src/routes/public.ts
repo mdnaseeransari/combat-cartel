@@ -316,6 +316,18 @@ export function createPublicRouter({
     res.status(200).json({ items });
   });
 
+  router.get('/achievements', async (_req, res) => {
+    const items = await contentService.getAchievements();
+    setPublicCacheHeader(res);
+    res.status(200).json({ items });
+  });
+
+  router.get('/testimonials', async (_req, res) => {
+    const items = await contentService.getTestimonials();
+    setPublicCacheHeader(res);
+    res.status(200).json({ items });
+  });
+
   router.get('/classes', async (_req, res) => {
     const items = await contentService.getClasses();
     setPublicCacheHeader(res);

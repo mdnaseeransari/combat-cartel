@@ -8,7 +8,7 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { SectionHeading } from '../components/ui/SectionHeading';
 import { DelayedLoadingBanner, Skeleton } from '../components/ui/Skeleton';
 import { useDelayedLoading, useGear, useSiteSettings } from '../hooks/usePublicApi';
-import { formatInr, whatsappLink } from '../lib/links';
+import { whatsappLink } from '../lib/links';
 
 export function GearPage() {
   const gearQuery = useGear();
@@ -94,10 +94,6 @@ export function GearPage() {
                       </span>
                     </div>
 
-                    <p className="font-display text-2xl tracking-wide text-accent">
-                      {item.priceInr !== null ? formatInr(item.priceInr) : 'Price on enquiry'}
-                    </p>
-
                     <p className="text-sm text-text-muted">{item.description}</p>
                   </div>
 
@@ -108,11 +104,11 @@ export function GearPage() {
                       variant={item.isAvailable ? 'primary' : 'secondary'}
                       className="w-full"
                     >
-                      Enquire on WhatsApp
+                      Enquire here
                     </Button>
                   ) : (
                     <Button to="/contact" variant="secondary" className="w-full">
-                      Enquire at Front Desk
+                      Enquire here
                     </Button>
                   )}
                 </Card>

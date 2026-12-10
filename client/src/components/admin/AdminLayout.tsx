@@ -1,4 +1,5 @@
 import {
+  Award,
   CalendarClock,
   CalendarDays,
   CreditCard,
@@ -9,6 +10,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Quote,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -53,6 +55,8 @@ export function AdminLayout({ adminEmail, pageTitle, children }: AdminLayoutProp
     { to: `${adminBase}/gallery`, label: 'Gallery', icon: ImageIcon, end: false },
     { to: `${adminBase}/gear`, label: 'Gear', icon: ShoppingBag, end: false },
     { to: `${adminBase}/highlights`, label: 'Highlights', icon: Sparkles, end: false },
+    { to: `${adminBase}/achievements`, label: 'Achievements', icon: Award, end: false },
+    { to: `${adminBase}/testimonials`, label: 'Testimonials', icon: Quote, end: false },
     { to: `${adminBase}/settings`, label: 'Site Settings', icon: Settings, end: false },
     { to: `${adminBase}/change-password`, label: 'Change Password', icon: KeyRound, end: false },
   ] as const;

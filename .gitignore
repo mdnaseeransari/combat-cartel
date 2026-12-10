@@ -13,6 +13,7 @@ coverage/
 !server/prisma/migrations/
 !server/prisma/migrations/**
 !server/prisma/manual/supabase-hardening.sql
+!server/prisma/manual/supabase-new-tables.sql
 server/src/generated/
 *.dump
 *.bak

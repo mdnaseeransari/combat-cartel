@@ -44,6 +44,28 @@ export const publicHighlightsResponseSchema = z.object({
   items: z.array(publicHighlightSchema),
 });
 
+export const publicAchievementSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  year: z.number().nullable(),
+});
+
+export const publicAchievementsResponseSchema = z.object({
+  items: z.array(publicAchievementSchema),
+});
+
+export const publicTestimonialSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  detail: z.string().nullable(),
+  quote: z.string(),
+});
+
+export const publicTestimonialsResponseSchema = z.object({
+  items: z.array(publicTestimonialSchema),
+});
+
 export const publicClassSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -62,6 +84,7 @@ export const publicTrainerSchema = z.object({
   title: z.string(),
   bio: z.string(),
   specialties: z.array(z.string()),
+  achievements: z.array(z.string()),
   photoUrl: z.string(),
 });
 
@@ -99,7 +122,6 @@ export const publicScheduleResponseSchema = z.object({
 export const publicPricingPlanSchema = z.object({
   id: z.string(),
   name: z.string(),
-  priceInr: z.number(),
   periodLabel: z.string(),
   description: z.string(),
   features: z.array(z.string()),
@@ -124,7 +146,6 @@ export const publicGearItemSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string(),
-  priceInr: z.number().nullable(),
   imageUrl: z.string(),
   isAvailable: z.boolean(),
 });
@@ -145,6 +166,8 @@ export const publicSubmissionResponseSchema = z.object({
 
 export type PublicSiteSettings = z.infer<typeof publicSettingsSchema>;
 export type PublicHighlight = z.infer<typeof publicHighlightSchema>;
+export type PublicAchievement = z.infer<typeof publicAchievementSchema>;
+export type PublicTestimonial = z.infer<typeof publicTestimonialSchema>;
 export type PublicClass = z.infer<typeof publicClassSchema>;
 export type PublicTrainer = z.infer<typeof publicTrainerSchema>;
 export type PublicScheduleDay = z.infer<typeof publicScheduleDaySchema>;

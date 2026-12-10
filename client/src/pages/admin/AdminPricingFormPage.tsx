@@ -137,9 +137,9 @@ function PricingFormBody({ existing }: { existing: AdminPricingRecord | null }) 
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField
             id={`${formId}-price`}
-            label="Price (INR, whole rupees)"
+            label="Internal fee (not shown on the website)"
             required
-            hint="Enter whole rupees only, without decimals or currency symbols."
+            hint="Enter whole INR rupees for internal reference only; never displayed publicly."
             error={errors.priceInr?.message}
           >
             <input

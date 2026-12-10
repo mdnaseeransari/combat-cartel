@@ -125,6 +125,9 @@ export function AdminTrainersListPage({ adminEmail }: { adminEmail: string }) {
                     {item.specialties.length > 0 ? (
                       <p className="text-xs text-text-muted">{item.specialties.join(' • ')}</p>
                     ) : null}
+                    {item.achievements.length > 0 ? (
+                      <p className="text-xs text-primary">{item.achievements.join(' • ')}</p>
+                    ) : null}
                   </div>
                 </div>
 

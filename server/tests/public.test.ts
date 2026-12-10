@@ -78,6 +78,42 @@ function createMockDb(options: MockDbOptions = {}) {
       update: noop,
       delete: noop,
     },
+    achievement: {
+      findMany: vi.fn(async (args) => {
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
+        return [
+          {
+            id: 'ach_1',
+            title: '[PLACEHOLDER] Regional Gold',
+            description: '[PLACEHOLDER] 2024 finish',
+            year: 2024,
+          },
+        ] as never;
+      }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
+    },
+    testimonial: {
+      findMany: vi.fn(async (args) => {
+        expect((args as { where?: unknown }).where).toEqual({ isActive: true });
+        return [
+          {
+            id: 'test_1',
+            name: '[PLACEHOLDER] Rohan',
+            detail: '[PLACEHOLDER] Member since 2024',
+            quote: '[PLACEHOLDER] Focused coaching on fundamentals every morning.',
+          },
+        ] as never;
+      }),
+      findUnique: noopNull,
+      findFirst: noopNull,
+      create: noop,
+      update: noop,
+      delete: noop,
+    },
     classType: {
       findMany: vi.fn(async (args) => {
         expect((args as { where?: unknown }).where).toEqual({ isActive: true });
@@ -107,6 +143,7 @@ function createMockDb(options: MockDbOptions = {}) {
             title: '[PLACEHOLDER] Head Coach',
             bio: '[PLACEHOLDER] Bio',
             specialties: ['MMA'],
+            achievements: ['[PLACEHOLDER] State Champion'],
             photoUrl: '/placeholders/trainer.svg',
           },
         ] as never;
@@ -287,6 +324,8 @@ describe('Public GET endpoints', () => {
     const endpoints = [
       '/api/public/settings',
       '/api/public/highlights',
+      '/api/public/achievements',
+      '/api/public/testimonials',
       '/api/public/classes',
       '/api/public/trainers',
       '/api/public/schedule',
@@ -303,8 +342,50 @@ describe('Public GET endpoints', () => {
       expect(serialized).not.toContain('isActive');
       expect(serialized).not.toContain('createdAt');
       expect(serialized).not.toContain('updatedAt');
+      expect(serialized).not.toContain('sortOrder');
       expect(serialized).not.toContain('PublicId');
     }
+
+    const achievementsRes = await request(app)
+      .get('/api/public/achievements')
+      .set('Host', 'localhost:4000');
+    expect(achievementsRes.body).toEqual({
+      items: [
+        {
+          id: 'ach_1',
+          title: '[PLACEHOLDER] Regional Gold',
+          description: '[PLACEHOLDER] 2024 finish',
+          year: 2024,
+        },
+      ],
+    });
+
+    const testimonialsRes = await request(app)
+      .get('/api/public/testimonials')
+      .set('Host', 'localhost:4000');
+    expect(testimonialsRes.body).toEqual({
+      items: [
+        {
+          id: 'test_1',
+          name: '[PLACEHOLDER] Rohan',
+          detail: '[PLACEHOLDER] Member since 2024',
+          quote: '[PLACEHOLDER] Focused coaching on fundamentals every morning.',
+        },
+      ],
+    });
+
+    const trainersRes = await request(app).get('/api/public/trainers').set('Host', 'localhost:4000');
+    expect(trainersRes.body.items[0].achievements).toEqual(['[PLACEHOLDER] State Champion']);
+
+    const pricingRes = await request(app).get('/api/public/pricing').set('Host', 'localhost:4000');
+    expect(pricingRes.body.items).toHaveLength(1);
+    expect('priceInr' in pricingRes.body.items[0]).toBe(false);
+    expect(JSON.stringify(pricingRes.body)).not.toContain('priceInr');
+
+    const gearRes = await request(app).get('/api/public/gear').set('Host', 'localhost:4000');
+    expect(gearRes.body.items).toHaveLength(1);
+    expect('priceInr' in gearRes.body.items[0]).toBe(false);
+    expect(JSON.stringify(gearRes.body)).not.toContain('priceInr');
 
     const scheduleRes = await request(app)
       .get('/api/public/schedule')

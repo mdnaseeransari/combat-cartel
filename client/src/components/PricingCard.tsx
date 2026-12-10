@@ -1,5 +1,4 @@
 import { Check } from 'lucide-react';
-import { formatInr } from '../lib/links';
 import type { PublicPricingPlan } from '../lib/schemas';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
@@ -14,7 +13,7 @@ export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
     <Card
       className={`flex h-full flex-col justify-between gap-6 ${
         plan.isHighlighted
-          ? 'border-accent/80 shadow-[0_0_28px_rgba(242,116,32,0.22)]'
+          ? 'border-accent/80 shadow-[0_0_28px_color-mix(in_srgb,var(--color-accent)_24%,transparent)]'
           : ''
       }`}
     >
@@ -30,12 +29,9 @@ export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
           ) : null}
         </div>
 
-        <div className="flex items-baseline gap-2">
-          <span className="font-display text-5xl tracking-wide text-text">
-            {formatInr(plan.priceInr)}
-          </span>
-          <span className="text-sm text-text-muted">{plan.periodLabel}</span>
-        </div>
+        <p className="inline-flex rounded-full border border-border bg-bg px-3 py-1 text-xs font-semibold tracking-wider uppercase text-primary">
+          {plan.periodLabel}
+        </p>
 
         <p className="text-sm text-text-muted">{plan.description}</p>
 
@@ -55,9 +51,13 @@ export function PricingCard({ plan, whatsappHref = null }: PricingCardProps) {
         </Button>
         {whatsappHref ? (
           <Button href={whatsappHref} external variant="secondary" className="w-full">
-            Enquire on WhatsApp
+            Enquire here
           </Button>
-        ) : null}
+        ) : (
+          <Button to="/contact" variant="secondary" className="w-full">
+            Enquire here
+          </Button>
+        )}
       </div>
     </Card>
   );

@@ -158,6 +158,7 @@ async function seedTrainers() {
       title: '[PLACEHOLDER] Head MMA Coach',
       bio: '[PLACEHOLDER] Placeholder coach biography focused on fundamentals and ring IQ.',
       specialties: ['[PLACEHOLDER] MMA', '[PLACEHOLDER] Grappling'],
+      achievements: ['[PLACEHOLDER] Regional MMA Champion', '[PLACEHOLDER] BJJ Brown Belt'],
       photoUrl: '/placeholders/trainer.svg',
       sortOrder: 1,
     },
@@ -166,6 +167,7 @@ async function seedTrainers() {
       title: '[PLACEHOLDER] Boxing Coach',
       bio: '[PLACEHOLDER] Placeholder coach biography focused on footwork and defense.',
       specialties: ['[PLACEHOLDER] Boxing', '[PLACEHOLDER] Pad Work'],
+      achievements: ['[PLACEHOLDER] State Amateur Boxing Medalist'],
       photoUrl: '/placeholders/trainer.svg',
       sortOrder: 2,
     },
@@ -174,6 +176,7 @@ async function seedTrainers() {
       title: '[PLACEHOLDER] Muay Thai Coach',
       bio: '[PLACEHOLDER] Placeholder coach biography focused on clinch and kick technique.',
       specialties: ['[PLACEHOLDER] Muay Thai', '[PLACEHOLDER] Clinch'],
+      achievements: ['[PLACEHOLDER] Certified Kru Coaching Credential'],
       photoUrl: '/placeholders/trainer.svg',
       sortOrder: 3,
     },
@@ -182,6 +185,7 @@ async function seedTrainers() {
       title: '[PLACEHOLDER] Strength & Conditioning Coach',
       bio: '[PLACEHOLDER] Placeholder coach biography focused on fighter conditioning.',
       specialties: ['[PLACEHOLDER] Conditioning', '[PLACEHOLDER] Mobility'],
+      achievements: ['[PLACEHOLDER] Certified S&C Specialist'],
       photoUrl: '/placeholders/trainer.svg',
       sortOrder: 4,
     },
@@ -349,9 +353,66 @@ async function seedGearItems() {
   await prisma.gearItem.createMany({ data: items });
 }
 
+async function seedAchievements() {
+  const items = [
+    {
+      title: '[PLACEHOLDER] National Amateur Gold',
+      description: '[PLACEHOLDER] Gold medal finish in regional amateur grappling tournament.',
+      year: 2024,
+      sortOrder: 1,
+    },
+    {
+      title: '[PLACEHOLDER] Team Overall Trophy',
+      description: '[PLACEHOLDER] Multiple podium finishes across state kickboxing bouts.',
+      year: 2023,
+      sortOrder: 2,
+    },
+    {
+      title: '[PLACEHOLDER] Certified Coaching Roster',
+      description: '[PLACEHOLDER] All head coaches hold competition and safety certifications.',
+      year: 2022,
+      sortOrder: 3,
+    },
+  ];
+
+  await prisma.achievement.deleteMany();
+  await prisma.achievement.createMany({ data: items });
+}
+
+async function seedTestimonials() {
+  const items = [
+    {
+      name: '[PLACEHOLDER] Rohan Verma',
+      detail: '[PLACEHOLDER] Member since 2024',
+      quote:
+        '[PLACEHOLDER] Coaches focus on fundamentals first, so even a beginner feels supported during pad rounds and sparring drills.',
+      sortOrder: 1,
+    },
+    {
+      name: '[PLACEHOLDER] Ananya Nair',
+      detail: '[PLACEHOLDER] Morning Muay Thai batch',
+      quote:
+        '[PLACEHOLDER] Clean mats, clear weekly schedule, and structured progression that keeps every session challenging without rushing.',
+      sortOrder: 2,
+    },
+    {
+      name: '[PLACEHOLDER] Vikram Menon',
+      detail: '[PLACEHOLDER] Evening MMA & Grappling',
+      quote:
+        '[PLACEHOLDER] Joined for conditioning and stayed for the technical wrestling and boxing coaching.',
+      sortOrder: 3,
+    },
+  ];
+
+  await prisma.testimonial.deleteMany();
+  await prisma.testimonial.createMany({ data: items });
+}
+
 async function main() {
   await seedSiteSetting();
   await seedHighlights();
+  await seedAchievements();
+  await seedTestimonials();
   const classIds = await seedClassTypes();
   const trainers = await seedTrainers();
   await seedScheduleSlots(classIds, trainers);

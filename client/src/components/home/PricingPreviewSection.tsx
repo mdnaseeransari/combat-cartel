@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useDelayedLoading, usePricing } from '../../hooks/usePublicApi';
+import { useDelayedLoading, usePricing, useSiteSettings } from '../../hooks/usePublicApi';
+import { whatsappLink } from '../../lib/links';
 import { PricingCard } from '../PricingCard';
 import { Card } from '../ui/Card';
 import { Container } from '../ui/Container';
@@ -10,7 +11,9 @@ import { DelayedLoadingBanner, Skeleton } from '../ui/Skeleton';
 
 export function PricingPreviewSection() {
   const { data: plans, isLoading, isError, refetch } = usePricing();
+  const settingsQuery = useSiteSettings();
   const isSlowLoading = useDelayedLoading(isLoading);
+  const whatsappNumber = settingsQuery.data?.whatsappNumber ?? '';
 
   return (
     <section className="border-b border-border bg-bg py-14">
@@ -18,7 +21,7 @@ export function PricingPreviewSection() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading
             eyebrow="Memberships"
-            title="Simple Monthly Plans"
+            title="Training Plans"
             highlightWord="Plans"
           />
           <Link
@@ -33,8 +36,8 @@ export function PricingPreviewSection() {
         {isLoading ? (
           <div className="space-y-4">
             <div className="grid gap-6 md:grid-cols-2">
-              <Skeleton className="h-[23rem] w-full rounded-xl" label="Loading membership plan" />
-              <Skeleton className="h-[23rem] w-full rounded-xl" label="Loading membership plan" />
+              <Skeleton className="h-[22rem] w-full rounded-xl" label="Loading membership plan" />
+              <Skeleton className="h-[22rem] w-full rounded-xl" label="Loading membership plan" />
             </div>
             <DelayedLoadingBanner visible={isSlowLoading} />
           </div>
@@ -49,9 +52,13 @@ export function PricingPreviewSection() {
           </Card>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {plans.map((plan) => (
-              <PricingCard key={plan.id} plan={plan} />
-            ))}
+            {plans.map((plan) => {
+              const waHref = whatsappLink(
+                whatsappNumber,
+                `Hi Combat Cartel, I'd like to enquire about the ${plan.name} membership plan.`,
+              );
+              return <PricingCard key={plan.id} plan={plan} whatsappHref={waHref} />;
+            })}
           </div>
         )}
       </Container>

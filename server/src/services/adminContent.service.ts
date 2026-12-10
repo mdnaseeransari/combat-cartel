@@ -16,6 +16,28 @@ export interface AdminHighlightRecord {
   updatedAt: Date;
 }
 
+export interface AdminAchievementRecord {
+  id: string;
+  title: string;
+  description: string | null;
+  year: number | null;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface AdminTestimonialRecord {
+  id: string;
+  name: string;
+  detail: string | null;
+  quote: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface AdminClassTypeRecord {
   id: string;
   name: string;
@@ -35,6 +57,7 @@ export interface AdminTrainerRecord {
   title: string;
   bio: string;
   specialties: string[];
+  achievements: string[];
   photoUrl: string;
   photoPublicId: string | null;
   sortOrder: number;
@@ -149,6 +172,56 @@ export interface AdminContentDb {
     }) => Promise<AdminHighlightRecord>;
     delete: (args: { where: { id: string } }) => Promise<AdminHighlightRecord>;
   };
+  achievement: {
+    findMany: (args: {
+      orderBy?: { sortOrder: 'asc' };
+      select?: Record<string, boolean>;
+    }) => Promise<AdminAchievementRecord[]>;
+    findUnique: (args: { where: { id: string } }) => Promise<AdminAchievementRecord | null>;
+    findFirst: (args: {
+      orderBy: { sortOrder: 'desc' };
+      select: { sortOrder: true };
+    }) => Promise<{ sortOrder: number } | null>;
+    create: (args: {
+      data: {
+        title: string;
+        description: string | null;
+        year: number | null;
+        sortOrder: number;
+        isActive: boolean;
+      };
+    }) => Promise<AdminAchievementRecord>;
+    update: (args: {
+      where: { id: string };
+      data: Record<string, unknown>;
+    }) => Promise<AdminAchievementRecord>;
+    delete: (args: { where: { id: string } }) => Promise<AdminAchievementRecord>;
+  };
+  testimonial: {
+    findMany: (args: {
+      orderBy?: { sortOrder: 'asc' };
+      select?: Record<string, boolean>;
+    }) => Promise<AdminTestimonialRecord[]>;
+    findUnique: (args: { where: { id: string } }) => Promise<AdminTestimonialRecord | null>;
+    findFirst: (args: {
+      orderBy: { sortOrder: 'desc' };
+      select: { sortOrder: true };
+    }) => Promise<{ sortOrder: number } | null>;
+    create: (args: {
+      data: {
+        name: string;
+        detail: string | null;
+        quote: string;
+        sortOrder: number;
+        isActive: boolean;
+      };
+    }) => Promise<AdminTestimonialRecord>;
+    update: (args: {
+      where: { id: string };
+      data: Record<string, unknown>;
+    }) => Promise<AdminTestimonialRecord>;
+    delete: (args: { where: { id: string } }) => Promise<AdminTestimonialRecord>;
+  };
   classType: {
     findMany: (args: {
       orderBy?: { sortOrder: 'asc' };
@@ -193,6 +266,7 @@ export interface AdminContentDb {
         title: string;
         bio: string;
         specialties: string[];
+        achievements: string[];
         photoUrl: string;
         photoPublicId: string | null;
         sortOrder: number;
@@ -595,6 +669,190 @@ export function createAdminContentService({
       onCacheInvalidate();
     },
 
+    // --- Achievements ---
+    listAchievements() {
+      return withDbRetry(() => db.achievement.findMany({ orderBy: { sortOrder: 'asc' } }));
+    },
+
+    async getAchievement(id: string) {
+      const row = await withDbRetry(() => db.achievement.findUnique({ where: { id } }));
+      if (!row) throw new AppHttpError(404, 'Record not found');
+      return row;
+    },
+
+    async createAchievement(input: {
+      title: string;
+      description: string | null;
+      year: number | null;
+      isActive: boolean;
+    }) {
+      const created = await withDbRetry(() =>
+        db.$transaction(async (tx) => {
+          const maxRow = await tx.achievement.findFirst({
+            orderBy: { sortOrder: 'desc' },
+            select: { sortOrder: true },
+          });
+          return tx.achievement.create({
+            data: {
+              title: input.title,
+              description: input.description,
+              year: input.year,
+              isActive: input.isActive,
+              sortOrder: (maxRow?.sortOrder ?? 0) + 1,
+            },
+          });
+        }),
+      );
+      onCacheInvalidate();
+      return created;
+    },
+
+    async updateAchievement(
+      id: string,
+      input: {
+        title?: string;
+        description?: string | null;
+        year?: number | null;
+        isActive?: boolean;
+      },
+    ) {
+      const updated = await withDbRetry(async () => {
+        const existing = await db.achievement.findUnique({ where: { id } });
+        if (!existing) throw new AppHttpError(404, 'Record not found');
+        return db.achievement.update({
+          where: { id },
+          data: {
+            ...(input.title !== undefined ? { title: input.title } : {}),
+            ...(input.description !== undefined ? { description: input.description } : {}),
+            ...(input.year !== undefined ? { year: input.year } : {}),
+            ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          },
+        });
+      });
+      onCacheInvalidate();
+      return updated;
+    },
+
+    async deleteAchievement(id: string) {
+      await withDbRetry(async () => {
+        const existing = await db.achievement.findUnique({ where: { id } });
+        if (!existing) throw new AppHttpError(404, 'Record not found');
+        await db.achievement.delete({ where: { id } });
+      });
+      onCacheInvalidate();
+    },
+
+    async reorderAchievements(ids: string[]) {
+      await withDbRetry(() =>
+        db.$transaction(async (tx) => {
+          const rows = await tx.achievement.findMany({ select: { id: true } });
+          validateReorderSet(
+            rows.map((r) => r.id),
+            ids,
+          );
+          for (let i = 0; i < ids.length; i += 1) {
+            const id = ids[i];
+            if (id) {
+              await tx.achievement.update({ where: { id }, data: { sortOrder: i + 1 } });
+            }
+          }
+        }),
+      );
+      onCacheInvalidate();
+    },
+
+    // --- Testimonials ---
+    listTestimonials() {
+      return withDbRetry(() => db.testimonial.findMany({ orderBy: { sortOrder: 'asc' } }));
+    },
+
+    async getTestimonial(id: string) {
+      const row = await withDbRetry(() => db.testimonial.findUnique({ where: { id } }));
+      if (!row) throw new AppHttpError(404, 'Record not found');
+      return row;
+    },
+
+    async createTestimonial(input: {
+      name: string;
+      detail: string | null;
+      quote: string;
+      isActive: boolean;
+    }) {
+      const created = await withDbRetry(() =>
+        db.$transaction(async (tx) => {
+          const maxRow = await tx.testimonial.findFirst({
+            orderBy: { sortOrder: 'desc' },
+            select: { sortOrder: true },
+          });
+          return tx.testimonial.create({
+            data: {
+              name: input.name,
+              detail: input.detail,
+              quote: input.quote,
+              isActive: input.isActive,
+              sortOrder: (maxRow?.sortOrder ?? 0) + 1,
+            },
+          });
+        }),
+      );
+      onCacheInvalidate();
+      return created;
+    },
+
+    async updateTestimonial(
+      id: string,
+      input: {
+        name?: string;
+        detail?: string | null;
+        quote?: string;
+        isActive?: boolean;
+      },
+    ) {
+      const updated = await withDbRetry(async () => {
+        const existing = await db.testimonial.findUnique({ where: { id } });
+        if (!existing) throw new AppHttpError(404, 'Record not found');
+        return db.testimonial.update({
+          where: { id },
+          data: {
+            ...(input.name !== undefined ? { name: input.name } : {}),
+            ...(input.detail !== undefined ? { detail: input.detail } : {}),
+            ...(input.quote !== undefined ? { quote: input.quote } : {}),
+            ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+          },
+        });
+      });
+      onCacheInvalidate();
+      return updated;
+    },
+
+    async deleteTestimonial(id: string) {
+      await withDbRetry(async () => {
+        const existing = await db.testimonial.findUnique({ where: { id } });
+        if (!existing) throw new AppHttpError(404, 'Record not found');
+        await db.testimonial.delete({ where: { id } });
+      });
+      onCacheInvalidate();
+    },
+
+    async reorderTestimonials(ids: string[]) {
+      await withDbRetry(() =>
+        db.$transaction(async (tx) => {
+          const rows = await tx.testimonial.findMany({ select: { id: true } });
+          validateReorderSet(
+            rows.map((r) => r.id),
+            ids,
+          );
+          for (let i = 0; i < ids.length; i += 1) {
+            const id = ids[i];
+            if (id) {
+              await tx.testimonial.update({ where: { id }, data: { sortOrder: i + 1 } });
+            }
+          }
+        }),
+      );
+      onCacheInvalidate();
+    },
+
     // --- ClassTypes ---
     listClasses() {
       return withDbRetry(() => db.classType.findMany({ orderBy: { sortOrder: 'asc' } }));
@@ -750,6 +1008,7 @@ export function createAdminContentService({
       title: string;
       bio: string;
       specialties: string[];
+      achievements: string[];
       photoUrl: string;
       photoPublicId: string | null;
       isActive: boolean;
@@ -768,6 +1027,7 @@ export function createAdminContentService({
               title: input.title,
               bio: input.bio,
               specialties: input.specialties,
+              achievements: input.achievements,
               photoUrl: verifiedImage.url,
               photoPublicId: verifiedImage.publicId,
               isActive: input.isActive,
@@ -787,6 +1047,7 @@ export function createAdminContentService({
         title?: string;
         bio?: string;
         specialties?: string[];
+        achievements?: string[];
         photoUrl?: string;
         photoPublicId?: string | null;
         isActive?: boolean;
@@ -813,6 +1074,7 @@ export function createAdminContentService({
               ...(input.title !== undefined ? { title: input.title } : {}),
               ...(input.bio !== undefined ? { bio: input.bio } : {}),
               ...(input.specialties !== undefined ? { specialties: input.specialties } : {}),
+              ...(input.achievements !== undefined ? { achievements: input.achievements } : {}),
               ...photoPatch,
               ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
             },

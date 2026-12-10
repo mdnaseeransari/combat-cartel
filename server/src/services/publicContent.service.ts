@@ -34,6 +34,20 @@ export interface PublicHighlightDto {
   text: string;
 }
 
+export interface PublicAchievementDto {
+  id: string;
+  title: string;
+  description: string | null;
+  year: number | null;
+}
+
+export interface PublicTestimonialDto {
+  id: string;
+  name: string;
+  detail: string | null;
+  quote: string;
+}
+
 export interface PublicClassDto {
   id: string;
   name: string;
@@ -48,6 +62,7 @@ export interface PublicTrainerDto {
   title: string;
   bio: string;
   specialties: string[];
+  achievements: string[];
   photoUrl: string;
 }
 
@@ -75,7 +90,6 @@ export interface PublicScheduleDayDto {
 export interface PublicPricingPlanDto {
   id: string;
   name: string;
-  priceInr: number;
   periodLabel: string;
   description: string;
   features: string[];
@@ -92,7 +106,6 @@ export interface PublicGearItemDto {
   id: string;
   name: string;
   description: string;
-  priceInr: number | null;
   imageUrl: string;
   isAvailable: boolean;
 }
@@ -144,6 +157,20 @@ export interface PublicContentDb {
       select: { id: true; title: true; text: true };
     }) => Promise<PublicHighlightDto[]>;
   };
+  achievement: {
+    findMany: (args: {
+      where: { isActive: true };
+      orderBy: { sortOrder: 'asc' };
+      select: { id: true; title: true; description: true; year: true };
+    }) => Promise<PublicAchievementDto[]>;
+  };
+  testimonial: {
+    findMany: (args: {
+      where: { isActive: true };
+      orderBy: { sortOrder: 'asc' };
+      select: { id: true; name: true; detail: true; quote: true };
+    }) => Promise<PublicTestimonialDto[]>;
+  };
   classType: {
     findMany: (args: {
       where: { isActive: true };
@@ -155,7 +182,15 @@ export interface PublicContentDb {
     findMany: (args: {
       where: { isActive: true };
       orderBy: { sortOrder: 'asc' };
-      select: { id: true; name: true; title: true; bio: true; specialties: true; photoUrl: true };
+      select: {
+        id: true;
+        name: true;
+        title: true;
+        bio: true;
+        specialties: true;
+        achievements: true;
+        photoUrl: true;
+      };
     }) => Promise<PublicTrainerDto[]>;
   };
   scheduleSlot: {
@@ -188,7 +223,6 @@ export interface PublicContentDb {
       select: {
         id: true;
         name: true;
-        priceInr: true;
         periodLabel: true;
         description: true;
         features: true;
@@ -211,7 +245,6 @@ export interface PublicContentDb {
         id: true;
         name: true;
         description: true;
-        priceInr: true;
         imageUrl: true;
         isAvailable: true;
       };
@@ -321,6 +354,42 @@ export function createPublicContentService({
       });
     },
 
+    getAchievements(): Promise<PublicAchievementDto[]> {
+      return cachedRead(cache, 'public:achievements', async () => {
+        const rows = await withDbRetry(() =>
+          db.achievement.findMany({
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+            select: { id: true, title: true, description: true, year: true },
+          }),
+        );
+        return rows.map((row) => ({
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          year: row.year,
+        }));
+      });
+    },
+
+    getTestimonials(): Promise<PublicTestimonialDto[]> {
+      return cachedRead(cache, 'public:testimonials', async () => {
+        const rows = await withDbRetry(() =>
+          db.testimonial.findMany({
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+            select: { id: true, name: true, detail: true, quote: true },
+          }),
+        );
+        return rows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          detail: row.detail,
+          quote: row.quote,
+        }));
+      });
+    },
+
     getClasses(): Promise<PublicClassDto[]> {
       return cachedRead(cache, 'public:classes', async () => {
         const rows = await withDbRetry(() =>
@@ -352,6 +421,7 @@ export function createPublicContentService({
               title: true,
               bio: true,
               specialties: true,
+              achievements: true,
               photoUrl: true,
             },
           }),
@@ -362,6 +432,7 @@ export function createPublicContentService({
           title: row.title,
           bio: row.bio,
           specialties: [...row.specialties],
+          achievements: [...row.achievements],
           photoUrl: row.photoUrl,
         }));
       });
@@ -423,7 +494,6 @@ export function createPublicContentService({
             select: {
               id: true,
               name: true,
-              priceInr: true,
               periodLabel: true,
               description: true,
               features: true,
@@ -434,7 +504,6 @@ export function createPublicContentService({
         return rows.map((row) => ({
           id: row.id,
           name: row.name,
-          priceInr: row.priceInr,
           periodLabel: row.periodLabel,
           description: row.description,
           features: [...row.features],
@@ -466,7 +535,6 @@ export function createPublicContentService({
               id: true,
               name: true,
               description: true,
-              priceInr: true,
               imageUrl: true,
               isAvailable: true,
             },
@@ -476,7 +544,6 @@ export function createPublicContentService({
           id: row.id,
           name: row.name,
           description: row.description,
-          priceInr: row.priceInr,
           imageUrl: row.imageUrl,
           isAvailable: row.isAvailable,
         }));

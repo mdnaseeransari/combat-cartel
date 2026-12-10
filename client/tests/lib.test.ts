@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapAdminApiError } from '../src/lib/adminApi';
 import {
+  achievementFormSchema,
   addStringListItem,
   classFormSchema,
   containsIframeMarkup,
@@ -19,6 +20,7 @@ import {
   removeStringListItem,
   scheduleFormSchema,
   siteSettingsFormSchema,
+  testimonialFormSchema,
   trainerFormSchema,
   validateUploadFile,
   WEEKDAY_OPTIONS_MON_FIRST,
@@ -54,9 +56,14 @@ import {
 import { buildStructuredDataJsonLd, safeJsonLdStringify } from '../src/lib/seo';
 import { normalizeSiteUrl, replaceSiteUrlPlaceholder } from '../scripts/siteUrlHelper.mjs';
 import {
+  publicAchievementsResponseSchema,
   publicClassesResponseSchema,
+  publicGearResponseSchema,
+  publicPricingResponseSchema,
   publicScheduleResponseSchema,
   publicSettingsSchema,
+  publicTestimonialsResponseSchema,
+  publicTrainersResponseSchema,
 } from '../src/lib/schemas';
 
 describe('links & currency helpers', () => {
@@ -191,8 +198,11 @@ describe('API error mapper & SafeImage URL helper', () => {
 
 import {
   filterScheduleByClass,
+  formatDuration,
   formatTime12h,
   getKolkataDayOfWeek,
+  getShiftForStartTime,
+  groupSlotsByShift,
   isTodayInKolkata,
 } from '../src/lib/schedule';
 
@@ -256,6 +266,47 @@ describe('schedule helpers', () => {
     expect(onlyMma).toHaveLength(1);
     expect(onlyMma[0]?.slots).toHaveLength(1);
     expect(onlyMma[0]?.slots[0]?.id).toBe('s1');
+  });
+
+  it('computes slot durations cleanly and returns null on invalid or inverted ranges', () => {
+    expect(formatDuration('06:30', '07:15')).toBe('45 min');
+    expect(formatDuration('06:30', '07:30')).toBe('1 hr');
+    expect(formatDuration('07:30', '09:00')).toBe('90 min');
+    expect(formatDuration('09:00', '11:00')).toBe('2 hrs');
+    expect(formatDuration('10:00', '12:15')).toBe('2 hr 15 min');
+
+    expect(formatDuration('09:00', '09:00')).toBeNull();
+    expect(formatDuration('10:00', '09:00')).toBeNull();
+    expect(formatDuration('25:00', '26:00')).toBeNull();
+    expect(formatDuration('bad', '08:00')).toBeNull();
+  });
+
+  it('derives shifts from 24-hour startTime and groups non-empty shifts including boundary slots', () => {
+    expect(getShiftForStartTime('06:30')).toBe('Morning');
+    expect(getShiftForStartTime('11:59')).toBe('Morning');
+    expect(getShiftForStartTime('12:00')).toBe('Afternoon');
+    expect(getShiftForStartTime('16:59')).toBe('Afternoon');
+    expect(getShiftForStartTime('17:00')).toBe('Evening');
+    expect(getShiftForStartTime('22:00')).toBe('Evening');
+    expect(getShiftForStartTime('99:00')).toBeNull();
+
+    const grouped = groupSlotsByShift([
+      { id: 'slot_cross_noon', startTime: '11:30', endTime: '12:30' },
+      { id: 'slot_cross_evening', startTime: '16:30', endTime: '17:30' },
+      { id: 'slot_night', startTime: '19:00', endTime: '20:00' },
+      { id: 'slot_bad', startTime: 'invalid', endTime: '20:00' },
+    ]);
+
+    expect(grouped.map((g) => g.shift)).toEqual(['Morning', 'Afternoon', 'Evening']);
+    expect(grouped[0]?.slots.map((s) => s.id)).toEqual(['slot_cross_noon']);
+    expect(grouped[1]?.slots.map((s) => s.id)).toEqual(['slot_cross_evening']);
+    expect(grouped[2]?.slots.map((s) => s.id)).toEqual(['slot_night']);
+
+    // Omits empty shifts
+    const eveningOnly = groupSlotsByShift([{ id: 's1', startTime: '18:30', endTime: '19:30' }]);
+    expect(eveningOnly).toEqual([
+      { shift: 'Evening', slots: [{ id: 's1', startTime: '18:30', endTime: '19:30' }] },
+    ]);
   });
 });
 
@@ -619,11 +670,67 @@ describe('admin content schemas, upload/reorder helpers & day mapping', () => {
         title: 'Head Coach',
         bio: 'Ten years of coaching experience.',
         specialties: ['MMA', 'Wrestling'],
+        achievements: ['National Amateur Gold', 'BJJ Brown Belt'],
         photoUrl: PLACEHOLDER_IMAGE_PATHS.trainer,
         photoPublicId: null,
         isActive: true,
       }).success,
     ).toBe(true);
+
+    expect(
+      trainerFormSchema.safeParse({
+        name: 'Coach Vikram',
+        title: 'Head Coach',
+        bio: 'Ten years of coaching experience.',
+        specialties: ['MMA'],
+        achievements: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'],
+        photoUrl: PLACEHOLDER_IMAGE_PATHS.trainer,
+        photoPublicId: null,
+        isActive: true,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      achievementFormSchema.safeParse({
+        title: 'State Championship Gold',
+        description: 'Top podium finish in grappling.',
+        year: '2024',
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      achievementFormSchema.safeParse({
+        title: 'State Championship Gold',
+        description: '',
+        year: '',
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      achievementFormSchema.safeParse({
+        title: 'State Championship Gold',
+        description: '',
+        year: '1900',
+        isActive: true,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      testimonialFormSchema.safeParse({
+        name: 'Rohan Verma',
+        detail: 'Member since 2024',
+        quote: 'Structured coaching that builds fundamentals week over week.',
+        isActive: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      testimonialFormSchema.safeParse({
+        name: 'Rohan Verma',
+        detail: '',
+        quote: 'Too short',
+        isActive: true,
+      }).success,
+    ).toBe(false);
 
     expect(
       scheduleFormSchema.safeParse({
@@ -818,5 +925,61 @@ describe('SEO helpers, Cloudinary srcset, sitemap replacement & password rules',
         confirmNewPassword: 'Strong!Kettlebell#2027',
       }).success,
     ).toBe(true);
+  });
+
+  it('parses achievements, testimonials, trainer achievements, and price-free public pricing/gear schemas', () => {
+    const achievements = publicAchievementsResponseSchema.parse({
+      items: [{ id: 'a1', title: 'Regional Gold', description: null, year: 2024 }],
+    });
+    expect(achievements.items[0]?.year).toBe(2024);
+
+    const testimonials = publicTestimonialsResponseSchema.parse({
+      items: [{ id: 't1', name: 'Ananya', detail: 'Member since 2024', quote: 'Great coaching.' }],
+    });
+    expect(testimonials.items[0]?.name).toBe('Ananya');
+
+    const trainers = publicTrainersResponseSchema.parse({
+      items: [
+        {
+          id: 'tr1',
+          name: 'Coach One',
+          title: 'Head Coach',
+          bio: 'Experienced MMA coach.',
+          specialties: ['MMA'],
+          achievements: ['National Gold'],
+          photoUrl: '/placeholders/trainer.svg',
+        },
+      ],
+    });
+    expect(trainers.items[0]?.achievements).toEqual(['National Gold']);
+
+    const pricing = publicPricingResponseSchema.parse({
+      items: [
+        {
+          id: 'p1',
+          name: 'Unlimited',
+          periodLabel: 'per month',
+          description: 'All sessions',
+          features: ['Daily mats'],
+          isHighlighted: true,
+          priceInr: 5000,
+        },
+      ],
+    });
+    expect('priceInr' in (pricing.items[0] ?? {})).toBe(false);
+
+    const gear = publicGearResponseSchema.parse({
+      items: [
+        {
+          id: 'g1',
+          name: 'Gloves',
+          description: 'Training gloves',
+          imageUrl: '/placeholders/gear.svg',
+          isAvailable: true,
+          priceInr: 2500,
+        },
+      ],
+    });
+    expect('priceInr' in (gear.items[0] ?? {})).toBe(false);
   });
 });

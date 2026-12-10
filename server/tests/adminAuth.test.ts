@@ -78,6 +78,8 @@ function createInMemoryAuthDb(initialEmail = 'owner@combatcartel.test', initialP
   const db: AppDatabase = {
     siteSetting: { findFirst: noopNull, create: noop, update: noop },
     highlight: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    achievement: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
+    testimonial: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
     classType: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
     trainer: { findMany: noopMany, findUnique: noopNull, findFirst: noopNull, create: noop, update: noop, delete: noop },
     scheduleSlot: { findMany: noopMany, findUnique: noopNull, count: vi.fn(async () => 0), create: noop, update: noop, delete: noop },

@@ -21,7 +21,7 @@ export function PricingPage() {
     <>
       <Seo
         title="Pricing"
-        description="Combat Cartel membership plans and training fees in INR."
+        description="Combat Cartel membership plans — fees are shared on enquiry or during a free trial."
         canonicalPath="/pricing"
       />
       <Container className="py-14 space-y-10">
@@ -34,7 +34,7 @@ export function PricingPage() {
             highlightWord="Plans"
           />
           <p className="max-w-2xl text-sm text-text-muted">
-            Fees and plans are shown for information. Join through a free trial class or WhatsApp.
+            Fees are shared on enquiry. Enquire here or book a free trial.
           </p>
         </div>
 

@@ -32,6 +32,7 @@ const KNOWN_TRAINER_FIELDS = [
   'title',
   'bio',
   'specialties',
+  'achievements',
   'photoUrl',
   'isActive',
 ] as const;
@@ -61,6 +62,7 @@ function TrainerFormBody({ existing }: { existing: AdminTrainerRecord | null }) 
       title: existing?.title ?? '',
       bio: existing?.bio ?? '',
       specialties: existing?.specialties ?? [],
+      achievements: existing?.achievements ?? [],
       photoUrl: existing?.photoUrl ?? PLACEHOLDER_IMAGE_PATHS.trainer,
       photoPublicId: existing?.photoPublicId ?? null,
       isActive: existing?.isActive ?? true,
@@ -73,6 +75,7 @@ function TrainerFormBody({ existing }: { existing: AdminTrainerRecord | null }) 
   const titleValue = useWatch({ control, name: 'title' }) ?? '';
   const bioValue = useWatch({ control, name: 'bio' }) ?? '';
   const specialtiesValue = useWatch({ control, name: 'specialties' }) ?? [];
+  const achievementsValue = useWatch({ control, name: 'achievements' }) ?? [];
   const photoUrlValue = useWatch({ control, name: 'photoUrl' }) ?? PLACEHOLDER_IMAGE_PATHS.trainer;
   const photoPublicIdValue = useWatch({ control, name: 'photoPublicId' }) ?? null;
 
@@ -84,6 +87,7 @@ function TrainerFormBody({ existing }: { existing: AdminTrainerRecord | null }) 
         title: values.title.trim(),
         bio: values.bio.trim(),
         specialties: values.specialties,
+        achievements: values.achievements,
         photoUrl: values.photoUrl.trim(),
         photoPublicId: values.photoPublicId,
         isActive: values.isActive,
@@ -189,6 +193,19 @@ function TrainerFormBody({ existing }: { existing: AdminTrainerRecord | null }) 
           error={errors.specialties?.message}
           onChange={(next) =>
             setValue('specialties', next, { shouldDirty: true, shouldValidate: true })
+          }
+        />
+
+        <StringListEditor
+          label="Achievements / titles"
+          itemLabel="achievement"
+          items={achievementsValue}
+          maxItems={CONTENT_LIMITS.TRAINER_ACHIEVEMENTS_MAX_COUNT}
+          maxLength={CONTENT_LIMITS.TRAINER_ACHIEVEMENT_MAX_LENGTH}
+          placeholder="e.g. National Amateur MMA Gold"
+          error={errors.achievements?.message}
+          onChange={(next) =>
+            setValue('achievements', next, { shouldDirty: true, shouldValidate: true })
           }
         />
 

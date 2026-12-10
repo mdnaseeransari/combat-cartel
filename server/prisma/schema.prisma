@@ -60,6 +60,32 @@ model Highlight {
   @@index([isActive, sortOrder])
 }
 
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  year        Int?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  detail    String?
+  quote     String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
 model ClassType {
   id            String         @id @default(cuid())
   name          String
@@ -83,6 +109,7 @@ model Trainer {
   title         String
   bio           String
   specialties   String[]
+  achievements  String[]       @default([])
   photoUrl      String
   photoPublicId String?
   sortOrder     Int            @default(0)

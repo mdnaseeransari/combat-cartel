@@ -147,7 +147,7 @@ export function Footer({ inert = false }: { inert?: boolean }) {
 
       <Container className="mt-8 border-t border-border pt-6 text-xs text-text-muted flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p>© {new Date().getFullYear()} {settings?.gymName ?? '[PLACEHOLDER] Combat Cartel'}</p>
-        <p>Prices shown in INR (₹).</p>
+        <p>Train in MMA, Boxing, Muay Thai &amp; Conditioning.</p>
       </Container>
     </footer>
   );

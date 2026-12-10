@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -145,5 +146,21 @@ describe('encrypted backup envelope and safety guards', () => {
   it('formats UTC timestamped backup filenames', () => {
     const name = buildBackupFileName(new Date(Date.UTC(2026, 10, 29, 14, 5, 9)));
     expect(name).toBe('combat-cartel-20261129-140509Z.dump.enc');
+  });
+
+  it('keeps incremental Supabase hardening SQL password-free and aligned with schema tables', () => {
+    const manualDir = path.resolve(__dirname, '../prisma/manual');
+    const incrementalSql = fs.readFileSync(path.join(manualDir, 'supabase-new-tables.sql'), 'utf8');
+    const fullHardeningSql = fs.readFileSync(path.join(manualDir, 'supabase-hardening.sql'), 'utf8');
+
+    expect(incrementalSql).toContain("'Achievement'");
+    expect(incrementalSql).toContain("'Testimonial'");
+    expect(incrementalSql).toContain('ENABLE ROW LEVEL SECURITY');
+    expect(incrementalSql).toContain('app_runtime');
+    expect(incrementalSql).not.toMatch(/\b(CREATE|ALTER)\s+ROLE\b/i);
+    expect(incrementalSql).not.toMatch(/PASSWORD\s+/i);
+
+    expect(fullHardeningSql).toContain("'Achievement'");
+    expect(fullHardeningSql).toContain("'Testimonial'");
   });
 });

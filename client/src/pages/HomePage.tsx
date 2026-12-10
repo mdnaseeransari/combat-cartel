@@ -26,6 +26,11 @@ const PricingPreviewSection = lazy(() =>
     default: m.PricingPreviewSection,
   })),
 );
+const TestimonialsSection = lazy(() =>
+  import('../components/home/TestimonialsSection').then((m) => ({
+    default: m.TestimonialsSection,
+  })),
+);
 const CtaBandSection = lazy(() =>
   import('../components/home/CtaBandSection').then((m) => ({
     default: m.CtaBandSection,
@@ -56,6 +61,9 @@ export function HomePage() {
       </LazySection>
       <LazySection minHeightClass="min-h-[840px] md:min-h-[460px]" bgClass="bg-bg">
         <PricingPreviewSection />
+      </LazySection>
+      <LazySection minHeightClass="min-h-[360px] sm:min-h-[320px]" bgClass="bg-surface">
+        <TestimonialsSection />
       </LazySection>
       <LazySection minHeightClass="min-h-[190px] sm:min-h-[140px]" bgClass="bg-bg" hasBorder={false}>
         <CtaBandSection />

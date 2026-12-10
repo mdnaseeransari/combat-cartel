@@ -68,12 +68,12 @@ This guide walks step by step through deploying **Combat Cartel** using:
 
 1. [ ] Generate a dedicated strong random password for the restricted runtime role `app_runtime` (different from your `postgres` owner password) in your password manager.
 2. [ ] Open [server/prisma/manual/supabase-hardening.sql](server/prisma/manual/supabase-hardening.sql), copy its contents into the **Supabase SQL Editor**, replace `'CHANGE_ME_BEFORE_RUNNING'` inside the SQL Editor ONLY (do **not** save the real password back into Git or disk), and run the script.
-   *Why:* Enables Row Level Security on all 13 application tables plus `_prisma_migrations`, revokes all access (including `TRUNCATE` and default privileges) from `anon`, `authenticated`, and `PUBLIC`, and grants `app_runtime` least-privilege `SELECT/INSERT/UPDATE/DELETE` on the 13 app tables only (no DDL, no `_prisma_migrations`, and explicit `app_runtime` RLS policies).
+   *Why:* Enables Row Level Security on all 15 application tables plus `_prisma_migrations`, revokes all access (including `TRUNCATE` and default privileges) from `anon`, `authenticated`, and `PUBLIC`, and grants `app_runtime` least-privilege `SELECT/INSERT/UPDATE/DELETE` on the 15 app tables only (no DDL, no `_prisma_migrations`, and explicit `app_runtime` RLS policies).
 3. [ ] Run the four verification queries (`V1`–`V4`) at the bottom of `supabase-hardening.sql` and verify:
-   - `V1`: All `14` tables (`13` app tables + `_prisma_migrations`) show `rls_enabled = true`.
+   - `V1`: All `16` tables (`15` app tables + `_prisma_migrations`) show `rls_enabled = true`.
    - `V2`: `0` rows returned for `anon`, `authenticated`, or `PUBLIC`.
-   - `V3`: `app_runtime` has `DELETE, INSERT, SELECT, UPDATE` on the `13` application tables only (never `TRUNCATE`, never `_prisma_migrations`).
-   - `V4`: `app_runtime_full_access` policy appears only on the `13` app tables for `{app_runtime}` (never on `_prisma_migrations`).
+   - `V3`: `app_runtime` has `DELETE, INSERT, SELECT, UPDATE` on the `15` application tables only (never `TRUNCATE`, never `_prisma_migrations`).
+   - `V4`: `app_runtime_full_access` policy appears only on the `15` app tables for `{app_runtime}` (never on `_prisma_migrations`).
 4. [ ] Construct the runtime **Session Pooler** URL for Render using `app_runtime.<project-ref>`:
    ```text
    postgresql://app_runtime.<project-ref>:<APP_RUNTIME_PASSWORD>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
@@ -270,11 +270,11 @@ Starting value is `TRUST_PROXY_HOPS=2` (Render edge + internal proxy routing). V
 
 ## Safe Updates, Secret Rotation & Rollbacks
 
-### Updating the Site Safely
-1. Review Dependabot security/minor update PRs in GitHub (`server/tests` & `client/tests` CI checks green).
-2. Take an encrypted backup first (Step 12).
-3. If `server/prisma/migrations/` changed, apply `npx --prefix server prisma migrate deploy` manually first using temporary session owner `DATABASE_URL` (Step 3).
-4. In Render Dashboard, trigger **Manual Deploy** on `combat-cartel-api` (wait for `/api/health` green) and then `combat-cartel-web`.
+### Updating the Live Database & Deploying Changes
+1. Take an encrypted database backup first (Step 12) and copy it off-machine.
+2. Set a **temporary** terminal owner `DATABASE_URL` (Session Pooler `:5432` with `postgres.<project-ref>`), run `npx --prefix server prisma migrate deploy`, then immediately clear `DATABASE_URL` (`Remove-Item Env:DATABASE_URL` in PowerShell or `set "DATABASE_URL="` in CMD).
+3. If the release adds new tables, open [server/prisma/manual/supabase-new-tables.sql](server/prisma/manual/supabase-new-tables.sql) in the **Supabase SQL Editor** and execute it (do **not** rerun `supabase-hardening.sql`, which resets the `app_runtime` password). Check verification queries `V1`–`V4` confirm RLS + `app_runtime`-only policies.
+4. Deploy **`combat-cartel-api`** first in Render (wait for `/api/health` to return `200 {"ok":true}`), then deploy **`combat-cartel-web`** second.
 
 ### Rotating Secrets
 - **`app_runtime` DB password:** Update `ALTER ROLE app_runtime ...` via Supabase SQL Editor -> update `DATABASE_URL` in Render `combat-cartel-api` -> restart/deploy.

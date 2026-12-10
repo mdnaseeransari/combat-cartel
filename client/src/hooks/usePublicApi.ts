@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  fetchPublicAchievements,
   fetchPublicClasses,
   fetchPublicGallery,
   fetchPublicGear,
@@ -8,6 +9,7 @@ import {
   fetchPublicPricing,
   fetchPublicSchedule,
   fetchPublicSettings,
+  fetchPublicTestimonials,
   fetchPublicTrainers,
 } from '../lib/api';
 
@@ -50,6 +52,22 @@ export function useHighlights() {
   return useQuery({
     queryKey: ['public', 'highlights'],
     queryFn: fetchPublicHighlights,
+    ...PUBLIC_QUERY_OPTIONS,
+  });
+}
+
+export function useAchievements() {
+  return useQuery({
+    queryKey: ['public', 'achievements'],
+    queryFn: fetchPublicAchievements,
+    ...PUBLIC_QUERY_OPTIONS,
+  });
+}
+
+export function useTestimonials() {
+  return useQuery({
+    queryKey: ['public', 'testimonials'],
+    queryFn: fetchPublicTestimonials,
     ...PUBLIC_QUERY_OPTIONS,
   });
 }

@@ -3,22 +3,28 @@ import {
   adminChangePassword,
   adminLogin,
   adminLogout,
+  createAdminAchievement,
   createAdminClass,
   createAdminGalleryImage,
   createAdminGearItem,
   createAdminHighlight,
   createAdminPricingPlan,
   createAdminScheduleSlot,
+  createAdminTestimonial,
   createAdminTrainer,
+  deleteAdminAchievement,
   deleteAdminClass,
   deleteAdminGalleryImage,
   deleteAdminGearItem,
   deleteAdminHighlight,
   deleteAdminPricingPlan,
   deleteAdminScheduleSlot,
+  deleteAdminTestimonial,
   deleteAdminTrainer,
   deleteEnquiry,
   deleteTrialBooking,
+  fetchAdminAchievement,
+  fetchAdminAchievements,
   fetchAdminClass,
   fetchAdminClasses,
   fetchAdminEnquiries,
@@ -34,16 +40,21 @@ import {
   fetchAdminSchedule,
   fetchAdminScheduleSlot,
   fetchAdminSettings,
+  fetchAdminTestimonial,
+  fetchAdminTestimonials,
   fetchAdminTrainer,
   fetchAdminTrainers,
   fetchAdminTrialBookings,
   purgeAdminLeads,
+  reorderAdminAchievements,
   reorderAdminClasses,
   reorderAdminGalleryImages,
   reorderAdminGearItems,
   reorderAdminHighlights,
   reorderAdminPricingPlans,
+  reorderAdminTestimonials,
   reorderAdminTrainers,
+  updateAdminAchievement,
   updateAdminClass,
   updateAdminGalleryImage,
   updateAdminGearItem,
@@ -51,6 +62,7 @@ import {
   updateAdminPricingPlan,
   updateAdminScheduleSlot,
   updateAdminSettings,
+  updateAdminTestimonial,
   updateAdminTrainer,
   updateEnquiryStatus,
   updateTrialBookingStatus,
@@ -326,6 +338,7 @@ export function useSaveAdminTrainer(id?: string) {
       title: string;
       bio: string;
       specialties: string[];
+      achievements: string[];
       photoUrl: string;
       photoPublicId: string | null;
       isActive: boolean;
@@ -701,6 +714,144 @@ export function useReorderAdminHighlights() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'highlights'] }),
         queryClient.invalidateQueries({ queryKey: ['public', 'highlights'] }),
+      ]);
+    },
+  });
+}
+
+// --- Achievements ---
+export function useAdminAchievements() {
+  return useQuery({
+    queryKey: ['admin', 'achievements'],
+    queryFn: fetchAdminAchievements,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminAchievement(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'achievements', id],
+    queryFn: () => fetchAdminAchievement(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminAchievement(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      title: string;
+      description: string | null;
+      year: number | null;
+      isActive: boolean;
+    }) => (id ? updateAdminAchievement(id, body) : createAdminAchievement(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'achievements'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'achievements'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminAchievement() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminAchievement(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'achievements'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'achievements'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminAchievements() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminAchievements(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'achievements'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'achievements'] }),
+      ]);
+    },
+  });
+}
+
+// --- Testimonials ---
+export function useAdminTestimonials() {
+  return useQuery({
+    queryKey: ['admin', 'testimonials'],
+    queryFn: fetchAdminTestimonials,
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+  });
+}
+
+export function useAdminTestimonial(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'testimonials', id],
+    queryFn: () => fetchAdminTestimonial(id!),
+    staleTime: 0,
+    gcTime: LEAD_GC_TIME_MS,
+    retry: shouldRetryAdminQuery,
+    enabled: Boolean(id),
+  });
+}
+
+export function useSaveAdminTestimonial(id?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: {
+      name: string;
+      detail: string | null;
+      quote: string;
+      isActive: boolean;
+    }) => (id ? updateAdminTestimonial(id, body) : createAdminTestimonial(body)),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'testimonials'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'testimonials'] }),
+      ]);
+    },
+  });
+}
+
+export function useDeleteAdminTestimonial() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminTestimonial(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'testimonials'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'testimonials'] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderAdminTestimonials() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => reorderAdminTestimonials(ids),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'testimonials'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'testimonials'] }),
       ]);
     },
   });

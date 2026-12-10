@@ -5,6 +5,7 @@ import {
   hhmmTimeSchema,
   idParamSchema,
   logAdminWrite,
+  optionalPlainTextSchema,
   plainTextSchema,
   reorderBodySchema,
 } from '../../lib/adminSchemas';
@@ -125,6 +126,31 @@ const siteSettingsBodySchema = z
   })
   .strict();
 
+function optionalPlainTextUpdateSchema(options: {
+  max: number;
+  singleLine?: boolean;
+  label?: string;
+}) {
+  const inner = optionalPlainTextSchema(options);
+  return z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined) {
+        return undefined;
+      }
+      const parsed = inner.safeParse(value);
+      if (!parsed.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: parsed.error.issues[0]?.message ?? `${options.label ?? 'Field'} is invalid`,
+        });
+        return z.NEVER;
+      }
+      return parsed.data;
+    });
+}
+
 const highlightCreateSchema = z
   .object({
     title: plainTextSchema({ min: 2, max: 80, singleLine: true, label: 'Title' }),
@@ -137,6 +163,47 @@ const highlightUpdateSchema = z
   .object({
     title: plainTextSchema({ min: 2, max: 80, singleLine: true, label: 'Title' }).optional(),
     text: plainTextSchema({ min: 2, max: 500, label: 'Text' }).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .strict()
+  .refine((val) => Object.keys(val).length > 0, 'At least one field must be provided');
+
+const achievementCreateSchema = z
+  .object({
+    title: plainTextSchema({ min: 2, max: 120, singleLine: true, label: 'Title' }),
+    description: optionalPlainTextSchema({ max: 300, label: 'Description' }),
+    year: z
+      .union([z.number().int().min(1950).max(2100), z.null()])
+      .optional()
+      .transform((value) => value ?? null),
+    isActive: z.boolean().default(true),
+  })
+  .strict();
+
+const achievementUpdateSchema = z
+  .object({
+    title: plainTextSchema({ min: 2, max: 120, singleLine: true, label: 'Title' }).optional(),
+    description: optionalPlainTextUpdateSchema({ max: 300, label: 'Description' }),
+    year: z.union([z.number().int().min(1950).max(2100), z.null()]).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .strict()
+  .refine((val) => Object.keys(val).length > 0, 'At least one field must be provided');
+
+const testimonialCreateSchema = z
+  .object({
+    name: plainTextSchema({ min: 2, max: 80, singleLine: true, label: 'Name' }),
+    detail: optionalPlainTextSchema({ max: 80, singleLine: true, label: 'Detail' }),
+    quote: plainTextSchema({ min: 10, max: 600, label: 'Quote' }),
+    isActive: z.boolean().default(true),
+  })
+  .strict();
+
+const testimonialUpdateSchema = z
+  .object({
+    name: plainTextSchema({ min: 2, max: 80, singleLine: true, label: 'Name' }).optional(),
+    detail: optionalPlainTextUpdateSchema({ max: 80, singleLine: true, label: 'Detail' }),
+    quote: plainTextSchema({ min: 10, max: 600, label: 'Quote' }).optional(),
     isActive: z.boolean().optional(),
   })
   .strict()
@@ -167,12 +234,17 @@ const specialtiesSchema = z
   .array(plainTextSchema({ min: 1, max: 40, singleLine: true, label: 'Specialty' }))
   .max(8, 'At most 8 specialties are allowed');
 
+const trainerAchievementsSchema = z
+  .array(plainTextSchema({ min: 1, max: 100, singleLine: true, label: 'Achievement' }))
+  .max(6, 'At most 6 achievements are allowed');
+
 const trainerCreateSchema = z
   .object({
     name: plainTextSchema({ min: 2, max: 80, singleLine: true, label: 'Name' }),
     title: plainTextSchema({ min: 2, max: 100, singleLine: true, label: 'Title' }),
     bio: plainTextSchema({ min: 5, max: 1500, label: 'Bio' }),
     specialties: specialtiesSchema,
+    achievements: trainerAchievementsSchema.default([]),
     photoUrl: plainTextSchema({ min: 1, max: URL_MAX_LENGTH, singleLine: true, label: 'Photo URL' }),
     photoPublicId: optionalPublicIdSchema,
     isActive: z.boolean().default(true),
@@ -185,6 +257,7 @@ const trainerUpdateSchema = z
     title: plainTextSchema({ min: 2, max: 100, singleLine: true, label: 'Title' }).optional(),
     bio: plainTextSchema({ min: 5, max: 1500, label: 'Bio' }).optional(),
     specialties: specialtiesSchema.optional(),
+    achievements: trainerAchievementsSchema.optional(),
     photoUrl: plainTextSchema({ min: 1, max: URL_MAX_LENGTH, singleLine: true, label: 'Photo URL' }).optional(),
     photoPublicId: z.union([z.string().trim().min(1).max(160), z.null()]).optional(),
     isActive: z.boolean().optional(),
@@ -397,6 +470,160 @@ export function createAdminContentRouter(deps: AdminContentRouterDeps): Router {
       await service.deleteHighlight(id);
       logAdminWrite(deps.logger, {
         resource: 'highlight',
+        action: 'delete',
+        recordId: id,
+        reqId: req.id,
+      });
+      res.status(200).json({ ok: true });
+    },
+  );
+
+  // --- Achievements ---
+  router.get('/achievements', async (_req, res) => {
+    const items = await service.listAchievements();
+    res.status(200).json({ items });
+  });
+
+  router.put(
+    '/achievements/reorder',
+    writeLimiter,
+    validateBody(reorderBodySchema),
+    async (req, res) => {
+      const body = req.body as z.infer<typeof reorderBodySchema>;
+      await service.reorderAchievements(body.ids);
+      logAdminWrite(deps.logger, { resource: 'achievement', action: 'reorder', reqId: req.id });
+      res.status(200).json({ ok: true });
+    },
+  );
+
+  router.get('/achievements/:id', validateParams(idParamSchema), async (req, res) => {
+    const { id } = req.params as z.infer<typeof idParamSchema>;
+    const item = await service.getAchievement(id);
+    res.status(200).json({ item });
+  });
+
+  router.post(
+    '/achievements',
+    writeLimiter,
+    validateBody(achievementCreateSchema),
+    async (req, res) => {
+      const body = req.body as z.infer<typeof achievementCreateSchema>;
+      const item = await service.createAchievement(body);
+      logAdminWrite(deps.logger, {
+        resource: 'achievement',
+        action: 'create',
+        recordId: item.id,
+        reqId: req.id,
+      });
+      res.status(201).json({ item });
+    },
+  );
+
+  router.put(
+    '/achievements/:id',
+    writeLimiter,
+    validateParams(idParamSchema),
+    validateBody(achievementUpdateSchema),
+    async (req, res) => {
+      const { id } = req.params as z.infer<typeof idParamSchema>;
+      const body = req.body as z.infer<typeof achievementUpdateSchema>;
+      const item = await service.updateAchievement(id, body);
+      logAdminWrite(deps.logger, {
+        resource: 'achievement',
+        action: 'update',
+        recordId: id,
+        reqId: req.id,
+      });
+      res.status(200).json({ item });
+    },
+  );
+
+  router.delete(
+    '/achievements/:id',
+    writeLimiter,
+    validateParams(idParamSchema),
+    async (req, res) => {
+      const { id } = req.params as z.infer<typeof idParamSchema>;
+      await service.deleteAchievement(id);
+      logAdminWrite(deps.logger, {
+        resource: 'achievement',
+        action: 'delete',
+        recordId: id,
+        reqId: req.id,
+      });
+      res.status(200).json({ ok: true });
+    },
+  );
+
+  // --- Testimonials ---
+  router.get('/testimonials', async (_req, res) => {
+    const items = await service.listTestimonials();
+    res.status(200).json({ items });
+  });
+
+  router.put(
+    '/testimonials/reorder',
+    writeLimiter,
+    validateBody(reorderBodySchema),
+    async (req, res) => {
+      const body = req.body as z.infer<typeof reorderBodySchema>;
+      await service.reorderTestimonials(body.ids);
+      logAdminWrite(deps.logger, { resource: 'testimonial', action: 'reorder', reqId: req.id });
+      res.status(200).json({ ok: true });
+    },
+  );
+
+  router.get('/testimonials/:id', validateParams(idParamSchema), async (req, res) => {
+    const { id } = req.params as z.infer<typeof idParamSchema>;
+    const item = await service.getTestimonial(id);
+    res.status(200).json({ item });
+  });
+
+  router.post(
+    '/testimonials',
+    writeLimiter,
+    validateBody(testimonialCreateSchema),
+    async (req, res) => {
+      const body = req.body as z.infer<typeof testimonialCreateSchema>;
+      const item = await service.createTestimonial(body);
+      logAdminWrite(deps.logger, {
+        resource: 'testimonial',
+        action: 'create',
+        recordId: item.id,
+        reqId: req.id,
+      });
+      res.status(201).json({ item });
+    },
+  );
+
+  router.put(
+    '/testimonials/:id',
+    writeLimiter,
+    validateParams(idParamSchema),
+    validateBody(testimonialUpdateSchema),
+    async (req, res) => {
+      const { id } = req.params as z.infer<typeof idParamSchema>;
+      const body = req.body as z.infer<typeof testimonialUpdateSchema>;
+      const item = await service.updateTestimonial(id, body);
+      logAdminWrite(deps.logger, {
+        resource: 'testimonial',
+        action: 'update',
+        recordId: id,
+        reqId: req.id,
+      });
+      res.status(200).json({ item });
+    },
+  );
+
+  router.delete(
+    '/testimonials/:id',
+    writeLimiter,
+    validateParams(idParamSchema),
+    async (req, res) => {
+      const { id } = req.params as z.infer<typeof idParamSchema>;
+      await service.deleteTestimonial(id);
+      logAdminWrite(deps.logger, {
+        resource: 'testimonial',
         action: 'delete',
         recordId: id,
         reqId: req.id,

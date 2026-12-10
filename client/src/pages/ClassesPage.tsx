@@ -10,7 +10,9 @@ import { DelayedLoadingBanner, Skeleton } from '../components/ui/Skeleton';
 import { useClasses, useDelayedLoading, useSchedule } from '../hooks/usePublicApi';
 import {
   filterScheduleByClass,
+  formatDuration,
   formatTime12h,
+  groupSlotsByShift,
   isTodayInKolkata,
 } from '../lib/schedule';
 
@@ -163,66 +165,88 @@ export default function ClassesPage() {
             </Card>
           ) : (
             <>
-              {/* Desktop table */}
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-border bg-surface">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-surface-elevated text-xs uppercase tracking-wider text-text-muted">
-                    <tr>
-                      <th scope="col" className="px-5 py-3.5">
-                        Day
-                      </th>
-                      <th scope="col" className="px-5 py-3.5">
-                        Time
-                      </th>
-                      <th scope="col" className="px-5 py-3.5">
-                        Class
-                      </th>
-                      <th scope="col" className="px-5 py-3.5">
-                        Coach
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {filteredDays.flatMap((day) => {
-                      const today = isTodayInKolkata(day.dayOfWeek);
-                      return day.slots.map((slot, slotIdx) => (
-                        <tr key={slot.id} className={today ? 'bg-primary/5' : ''}>
-                          <td className="px-5 py-3.5 font-medium text-text whitespace-nowrap">
-                            {slotIdx === 0 ? (
-                              <span className="inline-flex items-center gap-2">
-                                <span>{day.dayName}</span>
-                                {today ? (
-                                  <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold uppercase text-text-on-accent">
-                                    Today
-                                  </span>
-                                ) : null}
-                              </span>
-                            ) : null}
-                          </td>
-                          <td className="px-5 py-3.5 text-text-muted whitespace-nowrap">
-                            {formatTime12h(slot.startTime)} – {formatTime12h(slot.endTime)}
-                          </td>
-                          <td className="px-5 py-3.5 font-medium text-text">
-                            {slot.classType.name}
-                          </td>
-                          <td className="px-5 py-3.5 text-text-muted">
-                            {slot.trainer ? slot.trainer.name : 'Coaching Team'}
-                          </td>
-                        </tr>
-                      ));
-                    })}
-                  </tbody>
-                </table>
+              {/* Desktop timetable grouped by day & shift */}
+              <div className="hidden md:block space-y-6">
+                {filteredDays.map((day) => {
+                  const today = isTodayInKolkata(day.dayOfWeek);
+                  const shifts = groupSlotsByShift(day.slots);
+                  return (
+                    <Card key={day.dayOfWeek} className={`space-y-5 p-6 ${today ? 'border-primary/60' : ''}`}>
+                      <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+                        <h3 className="font-display text-3xl tracking-wide uppercase text-text">
+                          {day.dayName}
+                        </h3>
+                        {today ? (
+                          <span className="rounded-full bg-accent px-3 py-0.5 text-xs font-semibold uppercase text-text-on-accent">
+                            Today
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="space-y-5">
+                        {shifts.map((group) => (
+                          <div key={group.shift} className="space-y-2.5">
+                            <h4 className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
+                              {group.shift}
+                            </h4>
+                            <div className="overflow-x-auto rounded-lg border border-border bg-bg">
+                              <table className="w-full text-left text-sm">
+                                <thead className="border-b border-border bg-surface-elevated text-xs uppercase tracking-wider text-text-muted">
+                                  <tr>
+                                    <th scope="col" className="px-4 py-2.5">
+                                      Time
+                                    </th>
+                                    <th scope="col" className="px-4 py-2.5">
+                                      Duration
+                                    </th>
+                                    <th scope="col" className="px-4 py-2.5">
+                                      Class
+                                    </th>
+                                    <th scope="col" className="px-4 py-2.5">
+                                      Coach
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                  {group.slots.map((slot) => {
+                                    const duration = formatDuration(slot.startTime, slot.endTime);
+                                    return (
+                                      <tr key={slot.id}>
+                                        <td className="px-4 py-3 text-text-muted whitespace-nowrap">
+                                          {formatTime12h(slot.startTime)} – {formatTime12h(slot.endTime)}
+                                        </td>
+                                        <td className="px-4 py-3 text-xs font-medium text-primary whitespace-nowrap">
+                                          {duration ?? '—'}
+                                        </td>
+                                        <td className="px-4 py-3 font-medium text-text">
+                                          {slot.classType.name}
+                                        </td>
+                                        <td className="px-4 py-3 text-text-muted">
+                                          {slot.trainer ? slot.trainer.name : 'Coaching Team'}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  );
+                })}
               </div>
 
               {/* Mobile stacked day cards */}
               <div className="space-y-4 md:hidden">
                 {filteredDays.map((day) => {
                   const today = isTodayInKolkata(day.dayOfWeek);
+                  const shifts = groupSlotsByShift(day.slots);
                   return (
                     <Card
                       key={day.dayOfWeek}
-                      className={`space-y-3 p-5 ${today ? 'border-primary/60' : ''}`}
+                      className={`space-y-4 p-5 ${today ? 'border-primary/60' : ''}`}
                     >
                       <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
                         <h3 className="font-display text-2xl tracking-wide uppercase text-text">
@@ -235,24 +259,37 @@ export default function ClassesPage() {
                         ) : null}
                       </div>
 
-                      <ul className="space-y-3">
-                        {day.slots.map((slot) => (
-                          <li
-                            key={slot.id}
-                            className="flex flex-col gap-0.5 rounded-lg bg-bg p-3 text-sm"
-                          >
-                            <span className="font-semibold text-text">
-                              {slot.classType.name}
-                            </span>
-                            <span className="text-xs text-primary">
-                              {formatTime12h(slot.startTime)} – {formatTime12h(slot.endTime)}
-                            </span>
-                            <span className="text-xs text-text-muted">
-                              {slot.trainer ? slot.trainer.name : 'Coaching Team'}
-                            </span>
-                          </li>
+                      <div className="space-y-4">
+                        {shifts.map((group) => (
+                          <div key={group.shift} className="space-y-2">
+                            <h4 className="text-xs font-semibold tracking-wider text-accent uppercase">
+                              {group.shift}
+                            </h4>
+                            <ul className="space-y-2.5">
+                              {group.slots.map((slot) => {
+                                const duration = formatDuration(slot.startTime, slot.endTime);
+                                return (
+                                  <li
+                                    key={slot.id}
+                                    className="flex flex-col gap-0.5 rounded-lg bg-bg p-3 text-sm"
+                                  >
+                                    <span className="font-semibold text-text">
+                                      {slot.classType.name}
+                                    </span>
+                                    <span className="text-xs text-primary">
+                                      {formatTime12h(slot.startTime)} – {formatTime12h(slot.endTime)}
+                                      {duration ? ` · ${duration}` : ''}
+                                    </span>
+                                    <span className="text-xs text-text-muted">
+                                      {slot.trainer ? slot.trainer.name : 'Coaching Team'}
+                                    </span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
                         ))}
-                      </ul>
+                      </div>
                     </Card>
                   );
                 })}
